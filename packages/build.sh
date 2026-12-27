@@ -45,7 +45,13 @@ for pkgbuild in "$here"/*/PKGBUILD; do
     printf '==> %s\n' "$name"
     (
         cd "$(dirname "$pkgbuild")"
-        PKGDEST="$repo" BUILDDIR="$build/$name" makepkg -f --noconfirm
+        # NODEPS=1 skips makepkg's dependency check. CI uses it to build the
+        # wrappers in a clean container: the halcora-* dependencies are other
+        # packages in this same run, so they cannot be installed yet. The ISO
+        # resolves every dependency from the Arch repositories at image build.
+        flags=(-f --noconfirm)
+        [ "${NODEPS:-0}" = 1 ] && flags+=(--nodeps)
+        PKGDEST="$repo" BUILDDIR="$build/$name" makepkg "${flags[@]}"
     )
     built=$((built + 1))
 done
