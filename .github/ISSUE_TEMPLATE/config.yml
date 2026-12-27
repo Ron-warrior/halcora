@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the testing guide first
+    url: https://github.com/Ron-warrior/halcora/blob/main/docs/TESTING.md
+    about: The boot and install report protocol, and what is expected to work (very little yet).
+  - name: Current verified state
+    url: https://github.com/Ron-warrior/halcora/blob/main/docs/STATE.md
+    about: What has actually been run and what has never happened.

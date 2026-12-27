@@ -1,145 +1,133 @@
 # Halcora
 
-A Linux desktop distribution that **looks like Xiaomi HyperOS**, ships a
-**Windows-style layout by default**, offers a **macOS-style layout as an option**,
-and is built to be unthreatening to people arriving from Windows.
+A Linux desktop that **looks like Xiaomi HyperOS**, ships a **Windows-style
+layout by default**, and offers a **macOS-style layout as an option**. Built on
+Arch Linux and KDE Plasma 6, for people arriving from Windows.
 
-Status: **the live ISO builds in CI and is downloadable, and has never been
-booted.** The installer has never completed an install. Eleven packages exist on
-`main` — the layouts, the HyperOS theme, icons, cursors, branding, a first-run
-question and a migration tool — and **none of them has been built**, so the
-current image is a boot-and-install test, not a design test.
+**[Download the prealpha ISO](https://github.com/Ron-warrior/halcora/releases/tag/prealpha)**
+· **[Try the look on your Arch desktop](#already-on-kde-plasma)**
+
+> **Status: prealpha, never booted yet.** The live ISO builds in CI and is
+> downloadable. The installer has never completed an install. We say so plainly
+> on purpose: see [docs/STATE.md](docs/STATE.md). The first person to boot it and
+> send a report moves the project a long way, see
+> [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
-## The one decision everything else follows from
+## Why another desktop?
 
-KDE Plasma 6 already contains a layout switcher. It is called a *Global Theme*
-(formerly *Look and Feel*), and `plasma-apply-lookandfeel` is its command line.
+Because switching from Windows should not feel like a punishment. Halcora keeps
+the habits you already have and skins them well:
 
-A Global Theme package bundles a panel layout template, a colour scheme, a Plasma
-style, an icon theme, a cursor theme, window decorations, a splash screen and
-fonts — each as plain files. Several can be installed side by side and switched
-at runtime, non-interactively.
+- **Windows layout by default** — taskbar, Start-style launcher, tray, window
+  snapping, double-click, buttons on the right.
+- **macOS layout one command away** — menu bar, dock, buttons on the left.
+- **HyperOS owns the skin in both** — one palette, rounded corners, blur, one
+  accent blue. One skeleton at a time, one surface language on top.
+- **One question at first login** — Windows or macOS? That is the whole wizard.
+- **A read-only Windows file importer** — copies your Documents, Desktop,
+  Downloads, Pictures, Music and Videos, and never writes to your Windows disk.
 
-That means `halcora-layout win` and `halcora-layout macos` are two package ids and
-one `plasma-apply-lookandfeel` invocation. The flagship feature of distributions
-like Zorin OS costs about thirty lines of shell, because Plasma solved it first.
-
-The entire project is an application of that principle: find the thing that is
-already done, and package it rather than write it.
-
-## The name
-
-**Halcora.** Coined, not a word in any language we know of, and a GitHub search
-for it returns no repositories at all — about as unclaimed as a name gets. It is
-also not trademark-adjacent: no Harmony, no Windows, no Apple. See `LEGAL.md`
-for why that matters and what still needs checking before anything is public.
-
-## What we author vs. what we borrow
-
-- **Borrowed:** the base system, package manager, desktop shell, live image
-  tooling, app store, two of the three visual themes, the GPU detection tool, the
-  file manager, the migration logic. Enumerated with licences and pinning
-  strategy in `docs/REUSE.md`.
-- **Authored:** **the installer**, the HyperOS palette, a recoloured window
-  decoration and Kvantum configuration, two wallpapers, one first-run question, a
-  read-only Windows import tool, and the thin glue between all of it.
-
-The installer is the first thing this project has taken back from upstream: it
-used to be Calamares, configured by us, and is now our own script (ADR-17). The
-direction is independence, not glue.
-
-## The three visual identities, stacked rather than mixed
-
-- **Windows** owns the default skeleton: taskbar, launcher, tray, window
-  snapping, the habits switchers already have.
-- **macOS** owns the optional skeleton: menu bar, dock, traffic lights,
-  Mission-Control recents.
-- **HyperOS** owns the skin in both cases: geometry, radii, colour, type, blur,
-  accents.
-
-Never averaged. One skeleton at a time, one surface language on top.
-
-## Non-goals
-
-- Not a new compositor, kernel, init system or package manager.
-- Not a phone OS. Desktop x86_64 only.
-- Not a Windows compatibility layer; no `.exe` promises of any kind.
-- Not translated. English only for the foreseeable future.
-- Not an attempt to out-do Arch, Plasma, Calamares or archiso. They are the
-  supply chain.
+It is not a new kernel, compositor or package manager. It packages what Plasma
+already does well instead of rebuilding it.
 
 ## Already on KDE Plasma?
 
-You do not need the ISO to try the Halcora look. On Arch Linux running KDE
-Plasma 6, with `base-devel` and `git` installed:
+You do not need the ISO to see the Halcora look. On Arch Linux with KDE Plasma 6
+running, as your normal user:
 
-    bash ./packages/install-existing-plasma.sh      # build and install the desktop packages
-    ./packages/install-existing-plasma.sh win        # ...and switch to the Windows layout
-    ./packages/install-existing-plasma.sh macos      # ...or the macOS layout
+    sudo pacman -S --needed base-devel git
+    git clone https://github.com/Ron-warrior/halcora
+    cd halcora
+    bash packages/install-existing-plasma.sh win     # or: macos
 
-It builds and installs seven of the eleven packages: both layouts, both icon
-Themes, the cursors, the HyperOS palette and decoration, and the
-`halcora-layout` switcher. It skips `halcora-branding` (would overwrite
-`/etc/os-release`), `halcora-defaults`, `halcora-first-run` (both only affect
-new accounts) and `halcora-migrate`.
+That builds and installs the seven desktop packages (both layouts, both icon
+themes, the cursors, the HyperOS palette and decoration, and the `halcora-layout`
+switcher). Switch back at any time with `halcora-layout win` or
+`halcora-layout macos`. To undo: `sudo pacman -Rns halcora-layout` and pick your
+old Global Theme again.
 
-Two honest limits. The packages have never been built yet (see
-`packages/README.md`), so the first build may fail and say where. And the theme
-packages wrap Plasma 6 Global Themes pinned to upstream commits, so Plasma 6.8
-is untested rather than known to work. To undo, remove the `halcora-*` packages
-with `pacman -Rns` and pick your old Global Theme again.
+**Honest limit:** these packages are built by CI from this repository on every
+push, and have not been tested on a real desktop yet. If something fails, the
+error says where; an issue with that message is a real contribution.
 
-## Building the ISO
+## Download
 
-Nothing builds on the user's device, so CI is the build host:
+Two images are published as a moving `prealpha` pre-release:
 
-    .github/workflows/iso.yml    # Arch container, mkarchiso, artifact upload
+| Image | For | Size |
+|---|---|---|
+| `halcora-full-*.iso` | A desktop: 8 GB RAM or more, discrete or recent integrated GPU | about 2 GB |
+| `halcora-lite-*.iso` | A budget laptop: 4 GB RAM, two cores, integrated graphics | about 1.5 GB |
 
-The profile is a delta over archiso's `releng` profile rather than a vendored
-copy of it, so it tracks Arch instead of pinning a version. Details and the
-current list of known gaps are in `iso/README.md`.
+Both carry the same Plasma shell, theme, layouts and installer; lite leaves out
+the KDE application suite, a browser, Flatpak and printing. Verify the download
+against `SHA256SUMS` on the release page before writing it to a USB stick
+(Rufus in **DD mode**).
+
+On Windows, `Halcora.exe` from the same release runs the image in a window
+without touching your disk. See [windows/README.md](windows/README.md). It has
+also never been run; the first double-click report is welcome.
+
+## What is in the image
+
+- Arch Linux + KDE Plasma 6 on Wayland, SDDM autologin to a `live` account.
+- NetworkManager, Dolphin, Firefox and the full KDE application set (full tier).
+- The Halcora HyperOS palette, icons, cursor theme, window decoration and both
+  layouts, built from this repository during the ISO workflow.
+- At the first live login, one dialog asks: **Windows layout or macOS layout?**
+- `halcora-install`, our own shell-script installer, unpacking the live image to
+  disk. Erase-disk only, and **never completed an install**.
+- Two UEFI boot entries: the default uses nouveau, the second marks the NVIDIA
+  route for when the proprietary driver is set up at install time.
+
+**Not in the image yet:** proprietary NVIDIA driver, install-alongside
+partitioning, printing and Bluetooth in the lite tier, any translation.
+
+## What we author vs. what we borrow
+
+- **Borrowed:** the base system, package manager, Plasma shell, icons and
+  layouts derived from Fluent-kde and WhiteSur-kde (pinned by commit), the live
+  image tooling, the app store. Every component and its licence is listed in
+  [docs/REUSE.md](docs/REUSE.md).
+- **Authored:** the installer, the HyperOS palette and recoloured decoration,
+  wallpapers, the first-run question, the read-only Windows import tool, the
+  layout switcher and the glue between them.
+
+## Help wanted
+
+Every open task is real work, and the most valuable ones need a person at a
+keyboard with a VM or spare machine:
+
+- **Boot the ISO** in QEMU, VirtualBox or on spare hardware and fill in the
+  report in [docs/TESTING.md](docs/TESTING.md). Even "it failed at this line"
+  is a result.
+- **Try the packages on your Arch desktop** and post a screenshot or an error.
+- **Pick a [good first issue](https://github.com/Ron-warrior/halcora/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).**
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Small commits, no build
+  claims without a run.
+
+If you want the project to keep going, a star helps other people find it.
 
 ## Where to read next
 
 **If you are an AI agent picking this up:** start at `AGENTS.md`, then
-`docs/STATE.md` and `docs/TASKS.md`. Those three exist precisely so you do not
-have to reconstruct the situation from the rest of the tree.
+`docs/STATE.md` and `docs/TASKS.md`.
 
-- `AGENTS.md` — rules for agents, and the loop you are working in
-- `docs/STATE.md` — verified current state, with dates. Update it when you finish
-- `docs/BUILDING.md` — the four steps from clone to a desktop, in order
-- `docs/TASKS.md` — the ordered queue; do the first unfinished task only
-- `docs/HANDOFF.md` — procedures, failure-to-action table, glossary
-- `docs/TESTING.md` — the human's boot and install protocol
-- `docs/PROMPTS.md` — copy-paste prompts for starting a session
-- `docs/VISION.md` — who it is for and what "friendly" concretely means
-- `docs/ARCHITECTURE.md` — the layers, and which upstream owns each
-- `docs/REUSE.md` — the borrow ledger: every component, its licence, its pin
-- `docs/DESIGN.md` — the visual spec and layout component mapping
-- `docs/DECISIONS.md` — the settled decisions and why, including what was closed off
+- `docs/STATE.md` — verified current state, with dates
+- `docs/TESTING.md` — the human boot and install protocol
 - `docs/ROADMAP.md` — phases, ordered ISO-first
-- `docs/LEGAL.md` — what we may redistribute, and the three things we may not
-- `iso/README.md` — how the image is built and what is still missing from it
-
-## Status
-
-An ISO is published as a moving `prealpha` pre-release, in two tiers:
-`halcora-full` for a desktop and `halcora-lite` for a budget laptop. On Windows,
-download `Halcora.exe` from that release and double-click it; it works out which
-tier this machine should run and downloads that one. See `windows/README.md`.
-
-`index.html` contains two things. A live demo: the v86 emulator boots a 32-bit
-Linux in the browser tab, from CDN-hosted assets, and gives you a shell. And a
-calculator: the sizing rule and tier choice the Windows app uses, with self-checks.
-
-It is not Halcora in a browser. v86 does not support 64-bit kernels and Halcora is
-x86_64 Plasma, so the demo is a 32-bit Linux console. A real Halcora-in-a-tab
-needs an i686 port, which is a separate job.
-**It has never been booted.** See `docs/STATE.md` for what that does and does not
-mean, and `docs/TESTING.md` if you are the person who can change that.
+- `docs/DESIGN.md` — the visual spec and layout component mapping
+- `docs/DECISIONS.md` — settled decisions and why
+- `docs/LEGAL.md` — what we may redistribute
+- `docs/BUILDING.md` — how the image and packages are built
+- `docs/ARCHITECTURE.md` — the layers and which upstream owns each
+- `iso/README.md` — how the image is built and what is still missing
+- `windows/README.md` — the Windows VM launcher
+- `index.html` — a browser preview: a 32-bit Linux console in a tab, and the
+  sizing rule used by the Windows app. It is not Halcora in a browser.
 
 ## License
 
-GPL-3.0-or-later. See `LICENSE`.
+GPL-3.0-or-later. See [LICENSE](LICENSE).

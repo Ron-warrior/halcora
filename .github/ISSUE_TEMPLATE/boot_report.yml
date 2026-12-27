@@ -1,0 +1,56 @@
+name: Boot or install report
+description: You booted the Halcora ISO, in a VM or on hardware, and want to report the result
+title: "[boot] "
+labels: ["bug", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. A failed boot is as useful as a successful one.
+        Please fill in as much as you can from docs/TESTING.md.
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you boot it?
+      options:
+        - QEMU (Windows app)
+        - QEMU (manual)
+        - VirtualBox
+        - VMware
+        - Real hardware (UEFI)
+        - Real hardware (BIOS/legacy)
+  - type: input
+    id: machine
+    attributes:
+      label: Machine or VM settings
+      placeholder: "CPU, GPU, RAM given to the VM, Secure Boot on/off"
+  - type: input
+    id: image
+    attributes:
+      label: Image file and checksum check
+      placeholder: "halcora-full-YYYY.MM.DD-x86_64.iso, SHA256SUMS matched: yes/no"
+  - type: dropdown
+    id: reached
+    attributes:
+      label: How far did it get?
+      options:
+        - Nothing on screen / firmware error
+        - Boot menu
+        - Kernel messages, then stopped
+        - Graphical login
+        - Plasma desktop
+        - Ran the installer
+        - Installer finished and rebooted
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, step by step
+      description: What did you see on each step from docs/TESTING.md? Photos are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors and logs
+      description: Paste any error text. If you got a terminal, paste the output of journalctl -b -p err
+      render: text
