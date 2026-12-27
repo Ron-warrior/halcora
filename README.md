@@ -70,6 +70,27 @@ Never averaged. One skeleton at a time, one surface language on top.
 - Not an attempt to out-do Arch, Plasma, Calamares or archiso. They are the
   supply chain.
 
+## Already on KDE Plasma?
+
+You do not need the ISO to try the Halcora look. On Arch Linux running KDE
+Plasma 6, with `base-devel` and `git` installed:
+
+    ./packages/install-existing-plasma.sh            # build and install the desktop packages
+    ./packages/install-existing-plasma.sh win        # ...and switch to the Windows layout
+    ./packages/install-existing-plasma.sh macos      # ...or the macOS layout
+
+It builds and installs seven of the eleven packages: both layouts, both icon
+Themes, the cursors, the HyperOS palette and decoration, and the
+`halcora-layout` switcher. It skips `halcora-branding` (would overwrite
+`/etc/os-release`), `halcora-defaults`, `halcora-first-run` (both only affect
+new accounts) and `halcora-migrate`.
+
+Two honest limits. The packages have never been built yet (see
+`packages/README.md`), so the first build may fail and say where. And the theme
+packages wrap Plasma 6 Global Themes pinned to upstream commits, so Plasma 6.8
+is untested rather than known to work. To undo, remove the `halcora-*` packages
+with `pacman -Rns` and pick your old Global Theme again.
+
 ## Building the ISO
 
 Nothing builds on the user's device, so CI is the build host:

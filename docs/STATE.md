@@ -76,6 +76,14 @@ the commands in `docs/HANDOFF.md` before trusting them.
   `archlinux:latest` ships no pacman databases — and that is fixed. Expected to
   go green, not yet observed green.
 
+## Existing Plasma install (issue #1, 2026-12-27)
+
+- `packages/install-existing-plasma.sh` builds and installs the seven
+desktop-facing packages on an existing Arch + KDE Plasma 6 system and can apply
+a layout. It skips branding, defaults, first-run and migrate.
+- **Never run.** `bash -n` passes; no makepkg run has happened, so it is as
+untested as the packages it builds.
+
 ## What has never happened
 
 Everything below is genuinely untested, not "probably fine":
