@@ -6,7 +6,7 @@ Comment=Install Halcora on this computer
 # installer under pkexec. The installer is a script that asks questions and says
 # what it is doing; a terminal is the honest window for it.
 Exec=/usr/local/bin/halcora-installer
-Icon=calamares
+Icon=system-software-install
 Terminal=false
 Categories=System;
 StartupNotify=true
