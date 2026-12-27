@@ -72,8 +72,11 @@ jobs:
         run: |
           for file in iso/profile/packages-*.x86_64; do
             [ -f "$file" ] || continue
-            dupes=$(sed 's/#.*//' "$file" \
-                    | tr -d '[:space:]' | grep -v '^$' | sort | uniq -d)
+            # Trim each line on its own. `tr -d '[:space:]'` also strips the
+            # newlines, which turns the whole file into one line and hides
+            # every duplicate.
+            dupes=$(sed 's/#.*//; s/[[:space:]]//g' "$file" \
+                    | grep -v '^$' | sort | uniq -d)
             if [ -n "$dupes" ]; then
               printf '::warning file=%s::duplicate entries: %s\n' "$file" "$dupes"
             fi
@@ -85,7 +88,9 @@ jobs:
       - name: The lite list is actually shorter
         run: |
           count() {
-            sed 's/#.*//' "$1" | tr -d '[:space:]' | grep -cv '^$'
+            # One entry per line: strip the comment, trim the line, drop if
+            # empty. Joining the lines first would count the whole file as 1.
+            sed 's/#.*//; s/[[:space:]]//g' "$1" | grep -cv '^$'
           }
           full=$(count iso/profile/packages-full.x86_64)
           lite=$(count iso/profile/packages-lite.x86_64)
