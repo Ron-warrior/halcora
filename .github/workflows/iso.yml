@@ -69,7 +69,7 @@ jobs:
           pacman -S --noconfirm --needed \
             base-devel git \
             librsvg xorg-xcursorgen gtk-update-icon-cache
-          useradd -m builder
+          useradd -m -u 1500 -s /bin/bash builder
           rm -rf /tmp/halcora-src /tmp/halcora-repo /tmp/halcora-build
           cp -a . /tmp/halcora-src
           chown -R builder:builder /tmp/halcora-src
