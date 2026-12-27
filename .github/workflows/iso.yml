@@ -73,7 +73,7 @@ jobs:
           rm -rf /tmp/halcora-src /tmp/halcora-repo /tmp/halcora-build
           cp -a . /tmp/halcora-src
           chown -R builder:builder /tmp/halcora-src
-          su builder -s /bin/bash -c 'REPO=/tmp/halcora-repo BUILD=/tmp/halcora-build NODEPS=1 /tmp/halcora-src/packages/build.sh'
+          su builder -s /bin/bash -c 'REPO=/tmp/halcora-repo BUILD=/tmp/halcora-build NODEPS=1 bash /tmp/halcora-src/packages/build.sh'
           ls -l /tmp/halcora-repo
 
       - name: Build ISO

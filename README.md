@@ -75,7 +75,7 @@ Never averaged. One skeleton at a time, one surface language on top.
 You do not need the ISO to try the Halcora look. On Arch Linux running KDE
 Plasma 6, with `base-devel` and `git` installed:
 
-    ./packages/install-existing-plasma.sh            # build and install the desktop packages
+    bash ./packages/install-existing-plasma.sh      # build and install the desktop packages
     ./packages/install-existing-plasma.sh win        # ...and switch to the Windows layout
     ./packages/install-existing-plasma.sh macos      # ...or the macOS layout
 
