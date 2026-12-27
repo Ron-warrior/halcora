@@ -58,9 +58,14 @@ build() {
   )
 
   install -d "$dist/cursors"
-  for cur in "$src"/config/*.cursor; do
-    xcursorgen "$cur" "$dist/cursors/$(basename "$cur" .cursor)"
-  done
+  # The .cursor files name their PNGs relative to src/ (x1/alias.png), which is
+  # the directory upstream runs xcursorgen from.
+  (
+    cd "$src"
+    for cur in config/*.cursor; do
+      xcursorgen "$cur" "$dist/cursors/$(basename "$cur" .cursor)"
+    done
+  )
 
   # Aliases: one line per pair, "alias target". Upstream skips a pair when the
   # alias already exists, which this does too, or it would fail on its own output.
