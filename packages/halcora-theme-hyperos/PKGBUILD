@@ -86,6 +86,7 @@ package() {
   # surfaces. Kvantum also draws widget elements from its .svg, whose greys are
   # baked in, so panels and buttons keep Fluent's own shading until that SVG is
   # recoloured. Both statements belong together.
+  install -d "$pkgdir/usr/share/Kvantum"
   local kv="$pkgdir/usr/share/Kvantum/HalcoraHyperOS"
   cp -a "$srcdir/Fluent-kde/Kvantum/Fluent" "$kv"
   sed -i \
@@ -112,7 +113,6 @@ package() {
   if [ -f "$kv/FluentDark.svg" ]; then
     mv "$kv/FluentDark.svg" "$kv/HalcoraHyperOSDark.svg"
   fi
-  mv "$kv/Fluent.kvconfig" "$kv/HalcoraHyperOS.kvconfig"
 
   # Same assertion as the decoration: the accent is the one colour that must have
   # changed, and a silent no-op here means Qt applications keep Fluent's blue.
@@ -133,6 +133,7 @@ package() {
   # if not a single file contained a mapped colour, the style is not installed and
   # the build log says why. Shipping an unmodified copy would be worse than
   # shipping nothing, because it would look like the theme had been applied.
+  install -d "$pkgdir/usr/share/plasma/desktoptheme"
   local st="$pkgdir/usr/share/plasma/desktoptheme/HalcoraHyperOS"
   cp -a "$srcdir/Fluent-kde/plasma/desktoptheme/Fluent" "$st"
 
