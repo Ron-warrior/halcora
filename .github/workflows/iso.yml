@@ -65,7 +65,12 @@ jobs:
       # Plasma, which is not what a download of Halcora should show. They are
       # built as an unprivileged user because makepkg refuses to run as root.
       - name: Build Halcora packages
+        shell: bash
         run: |
+          set -Eeo pipefail
+          LOG=/tmp/halcora-packages.log
+          trap 'code=$?; echo "::error title=Package build failed::$(tail -n 14 "$LOG" | tr "\n" "|" | cut -c1-1400)"; exit $code' ERR
+          exec > >(tee "$LOG") 2>&1
           pacman -S --noconfirm --needed \
             base-devel git \
             librsvg xorg-xcursorgen gtk-update-icon-cache
