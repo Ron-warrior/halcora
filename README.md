@@ -1,5 +1,8 @@
 # Halcora
 
+[![Check](https://github.com/Ron-warrior/halcora/actions/workflows/check.yml/badge.svg)](https://github.com/Ron-warrior/halcora/actions/workflows/check.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 A Linux desktop that **looks like Xiaomi HyperOS**, ships a **Windows-style
 layout by default**, and offers a **macOS-style layout as an option**. Built on
 Arch Linux and KDE Plasma 6, for people arriving from Windows.
