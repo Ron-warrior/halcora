@@ -20,10 +20,15 @@ all eleven Halcora packages into it. The full and lite 2026.12.30 ISOs built
 from `86c91e3` booted in QEMU/KVM on 2026-12-30 to live Plasma 6 Wayland
 desktops, showed Halcora's first-run dialog directly with no KDE Welcome Center
 over it, applied the Windows layout with the Halcora wallpaper, and showed
-branding, Kvantum and the HyperOS-light shell. The installer has never started
-or completed an install. Treat every claim in the docs, including flattering
-ones, as a hypothesis unless it points to a boot report, a screenshot or a CI
-run.
+branding, Kvantum and the HyperOS-light shell. The first install run, on the
+`86c91e3` full ISO, completed but left a disk that stopped at `grub>`; commit
+`e4c51f7` fixed the installer, and the rebuilt full ISO installed to a blank
+disk and rebooted to the installed Plasma desktop in QEMU/KVM on 2026-12-30,
+keeping the Windows layout, wallpaper, Kvantum and HyperOS-light colours. One
+installed unit still fails (`systemd-networkd-wait-online.service`). The macOS
+layout, UEFI, network, sound and real hardware are untested. Treat every claim
+in the docs, including flattering ones, as a hypothesis unless it points to a
+boot report, a screenshot or a CI run.
 
 ## The loop you are in
 
@@ -48,9 +53,10 @@ what was actually run and what it printed.
    earlier in the same session, and especially one another agent edited.
 3. **Keep `main` buildable.** Experimental or half-finished work goes on a branch.
    The human needs a buildable `main` at all times.
-4. **Respect the 2 GiB limit.** The booted 2026.12.30 full ISO from `86c91e3`
-   is 1,992,196,096 bytes (1.86 GiB), 155,287,552 bytes (~148.1 MiB) under the
-   cap; the lite ISO is 1,549,041,664 bytes. Check the full image's size in CI
+4. **Respect the 2 GiB limit.** The booted and installed 2026.12.30 full ISO
+   from `e4c51f7` is 1,992,196,096 bytes (1.86 GiB), 155,287,552 bytes
+   (~148.1 MiB) under the cap; the lite ISO is 1,549,041,664 bytes. Check the
+   full image's size in CI
    before adding packages to `iso/profile/packages-full.x86_64` or
    `iso/build.sh`; it can break publishing. See `docs/STATE.md`.
 5. **Small, single-purpose commits.** Follow the existing message style: a short
@@ -70,7 +76,7 @@ what was actually run and what it printed.
 ## Where things are
 
 - `docs/STATE.md` — verified current state. **Update it at the end of every session.**
-- `docs/boot-proof/` — latest QEMU boot report (full + lite, 2026-12-30) and raw screenshots, plus earlier boot notes as history.
+- `docs/boot-proof/` — latest QEMU install, installed-boot and live-boot report (2026-12-30) with raw screenshots, plus earlier boot notes as history.
 - `docs/TASKS.md` — the ordered queue. Do the first unfinished task only.
 - `docs/HANDOFF.md` — procedures, failure-to-action table, glossary.
 - `docs/TESTING.md` — the human's test protocol and the QEMU recipe.

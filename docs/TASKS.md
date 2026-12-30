@@ -9,10 +9,10 @@ If you cannot tell, you have not finished.
 
 ## TASK-1 — HUMAN: boot the ISO and report
 
-- [ ] First QEMU boots done (full and lite `86c91e3`); hardware, installer and
+- [ ] QEMU live boots and one full install-and-reboot done; hardware, UEFI and
   several paths still open.
 
-Three QEMU/KVM boot rounds were done on 2026-12-30 and recorded in
+Four QEMU/KVM rounds were done on 2026-12-30 and recorded in
 `docs/boot-proof/`: the first (`3657967`) reached the live Plasma 6 Wayland
 desktop and showed the first-run dialog and Windows layout before branding and
 Kvantum existed; the second (`f3e282a`) found branding and Kvantum active but
@@ -22,8 +22,15 @@ proved the Halcora first-run dialog directly (no Welcome Center), the Halcora
 wallpaper after choosing Windows, Halcora branding, `widgetStyle=kvantum`,
 `ColorScheme=HalcoraHyperOSLight`, plasmarc `HalcoraHyperOS`, the desktop
 `Image=` path without `/home/vince`, and `C.UTF-8` with no Qt locale warnings.
-Still untested: the installer, installed-system reboot, UEFI/OVMF, the macOS
-layout, network, sound, real hardware and real Windows machines.
+The fourth used the full `e4c51f7` image, the **fixed installer**: a blank 20 GiB
+disk was installed from the live desktop (`vda` twice, `Halcora Tester`,
+`tester`, `halcora2026` twice) and rebooted alone through GRUB and SDDM to the
+installed Plasma desktop, keeping the Windows layout, wallpaper, Kvantum and
+HyperOS-light colours. The first install run, on the `86c91e3` full ISO,
+completed but its disk stopped at `grub>` (no kernel or initramfs in `/boot`).
+Still broken: `systemd-networkd-wait-online.service` is failed on the installed
+system. Still untested: UEFI/OVMF, the macOS layout, network, sound, real
+hardware, real Windows machines, the lite image from `e4c51f7` and Discover.
 
 Give the human `docs/TESTING.md` and wait. On Windows, the easiest route is
 `Halcora.exe` (or `Halcora-VM.ps1` if it will not start), described in
@@ -41,9 +48,9 @@ and the untested paths above.
 
 - [x] `.github/workflows/check.yml` passes on `main`.
 
-Green on the latest code commit, `86c91e3` (run 52679615882, 2026-12-30). The
-final boot-proof documentation commit is docs-only and does not change the
-checked paths.
+Green on the latest code commit, `e4c51f7` (run 52698487987, 2026-12-30). The
+install-proof documentation commit is docs-only and does not change the checked
+paths.
 Run it, read it, fix what it names. It checks what this project's CI has actually
 broken before: package names that do not exist, shell scripts that do not parse,
 JSON or SVG that does not load, a package the image names that does not exist,
@@ -69,8 +76,10 @@ first-desktop screenshots show Halcora's dialog directly with no Welcome Center.
 
 Read the latest report. Fix **one** problem: the first one, the earliest in the
 boot sequence. Do not fix three at once; if the second fix is wrong you will not
-know which change caused what. The next boot-level problem is the untested
-installer (TASK-1/TASK-5), not another reported dialog bug.
+know which change caused what. The next boot-level problem is the first-boot
+`systemd-networkd-wait-online.service` failure on the installed system (see
+`docs/STATE.md` and the failure-to-action table in `docs/HANDOFF.md`), not
+another reported dialog bug.
 
 Consult the failure-to-action table in `docs/HANDOFF.md` first.
 
@@ -82,8 +91,8 @@ re-test the same thing.
 ## TASK-4 — AGENT: verify the two layout packages
 
 - [ ] PKGBUILDs built in CI; Windows layout applied with the Halcora wallpaper
-  on the `86c91e3` full and lite boots; macOS layout untested. Merged to `main`
-  in `8767d41`.
+  on the `86c91e3` full and lite live boots and the installed `e4c51f7` full
+  system; macOS layout untested. Merged to `main` in `8767d41`.
 
 Write the PKGBUILDs that `packages/README.md` describes:
 
@@ -114,17 +123,25 @@ builds all eleven. `packages/README.md` lists them.
 
 ## TASK-5 — AGENT: strip live-session leftovers after install
 
-- [ ] Written in `halcora-install`; unverified until an install succeeds.
+- [ ] Verified once on the installed `e4c51f7` system; a second install on a
+  fixed image was not repeated.
 
-The installed system used to inherit the `live` account, the SDDM autologin and
-the installer's `.desktop` entry. `halcora-install` now deletes them, the live
-polkit rule, the logind drop-in, `/home/live` and the `live:` account lines, and
-regenerates `/etc/machine-id`. None of that has run on hardware.
+`halcora-install` deletes the live leftovers: the `live` account lines,
+`/home/live`, `live.conf`, the live polkit rule, the logind drop-in, the
+installer's `.desktop` entry and scripts, the live SDDM autologin drop-in and
+the old `/etc/machine-id`. On the installed system from the `e4c51f7` full ISO
+(2026-12-30, QEMU/BIOS): `getent passwd live` printed nothing, `/home` held only
+`tester`, `/etc/sysusers.d` and `/etc/polkit-1/rules.d` were empty, there was no
+`/etc/systemd/system/sddm.service.d`, and `/etc/sddm.conf.d/10-halcora.conf`
+held only `[General] NumLock=on` and `[Theme] Current=breeze`. Screenshots:
+`docs/boot-proof/halcora-2026.12.30-install-21-live-leftovers.png` and
+`-22-sddm-dropin.png`. **Caveat:** removing `/etc/machine-id` makes systemd's
+first boot re-apply the preset policy, which re-enables `systemd-networkd` and
+leaves `systemd-networkd-wait-online.service` failed; that is the next installer
+fix. The first install run on `86c91e3` was unbootable and fixed in `e4c51f7`.
 
-**Do not start this before TASK-1.** Changing an installer that has
-never run makes the next failure harder to attribute, not easier.
-
-**Done looks like:** installs twice, and the second install has no `live` user.
+**Done looks like:** two installs on a fixed image, the second with no `live`
+user and a clean `systemctl --failed`.
 
 ---
 
@@ -132,8 +149,8 @@ never run makes the next failure harder to attribute, not easier.
 
 - [ ] Palette, decoration, Kvantum theme and partial Plasma style recolour
   written and verified against the pinned tree; visual confirmation on the
-  `86c91e3` Windows layout, but the recolour is still partial and the macOS
-  layout is untested.
+  `86c91e3` live Windows layout and the installed `e4c51f7` system, but the
+  recolour is still partial and the macOS layout is untested.
 
 The only authored design work. Fork Fluent-kde's geometry, recolour to the
 HyperOS palette, Inter as the UI face. `docs/DESIGN.md` has the rules and
@@ -152,7 +169,9 @@ not a build log. The `86c91e3` full and lite boots showed the HyperOS-light
 Windows shell and Halcora wallpaper; the config screenshot shows
 `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight` and plasmarc
 `HalcoraHyperOS`, and Dolphin opens as a styled Qt window. This is visual
-confirmation of the Windows layout, not a pixel-level audit.
+confirmation of the Windows layout, not a pixel-level audit. The installed `e4c51f7` full system showed the same
+Windows layout, wallpaper, `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight`
+and Plasma theme `HalcoraHyperOS`.
 
 **Still open:** the macOS layout, and the Breeze base colours (`#ffffff`,
 `#31363b`, `#666666`, `#eff0f1`, `#fcfcfc`) and 41 untouched `.svgz` files that

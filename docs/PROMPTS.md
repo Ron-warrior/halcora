@@ -80,17 +80,21 @@ can read the repository and nothing else.
     `plasma-apply-lookandfeel --list` shows both ids, and tell me what the
     desktop looks like with each layout applied. That report is worth more than
     the packages themselves: the theme packages have not yet been tried on a
-    real Plasma desktop (the Windows layout was applied in a QEMU boot of the
-    older 2026.12.30 image).
+    real Plasma desktop (the Windows layout was applied in QEMU live boots of
+    the 2026.12.30 full and lite images and on the installed full system from
+    e4c51f7; the macOS layout has not been applied on a desktop).
 
 ---
 
 ## Picking up the packages
 
-    The packages on main are built by CI on every ISO run. One full image
-    (2026.12.30, pre-fix) booted in QEMU and applied the Windows layout; the
-    installer, macOS layout, Kvantum/Plasma styling and current packages have
-    not been visually verified. Read docs/STATE.md first.
+    The packages on main are built by CI on every ISO run. The 2026.12.30 full
+    and lite images from 86c91e3 booted live in QEMU and applied the Windows
+    layout; the full image rebuilt from e4c51f7 installed to a blank disk and
+    rebooted in QEMU, keeping the Windows layout, Kvantum and HyperOS-light
+    shell, with one failed unit (systemd-networkd-wait-online.service). The macOS
+    layout, UEFI, network, sound and real hardware are still open. Read
+    docs/STATE.md first.
 
     `packages/install-existing-plasma.sh` has never been run on a real Plasma
     desktop. Say which you mean when you say "verified".

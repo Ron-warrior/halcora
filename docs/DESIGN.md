@@ -115,8 +115,9 @@ minimum (two per layout, light and dark).
 Two exist, in `packages/halcora-branding/wallpapers/`: `halcora-light.svg` and
 `halcora-dark.svg`. They are vector, so they re-render at any resolution and can
 be edited as text. They ship in `halcora-branding`, which is installed in the
-image. The first QEMU boot (2026-12-30) predated branding and showed a plain
-white desktop; automatic wallpaper selection after a layout switch and the
-Plasma wallpaper-package metadata are not yet verified. The other four are
-layout-specific and there is nothing yet to differentiate them by, so they wait
-for the layouts to actually be visible.
+image. Automatic wallpaper selection after choosing the Windows layout was
+verified in the live QEMU boots of both tiers and on the installed full system
+(2026-12-30); the Plasma wallpaper-package metadata in the picker is not yet
+verified. The first QEMU boot predated branding and showed a plain white
+desktop. The other four wallpapers are layout-specific and there is nothing yet
+to differentiate them by, so they wait for the layouts to actually be visible.

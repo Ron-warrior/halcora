@@ -23,7 +23,14 @@ QEMU/KVM to the live Plasma desktop and applied the Windows layout on
 2026-12-30 (`docs/boot-proof/README.md`), and both the full and lite images
 built from `86c91e3` booted again that day with Welcome Center suppressed, the
 Halcora wallpaper selected after the Windows layout, and `C.UTF-8` active. The
-installer has never run.
+first install run, on the `86c91e3` full ISO, completed but left a disk that
+stopped at `grub>` (empty `/boot`, no Linux entry in `grub.cfg`). Commit
+`e4c51f7` fixed the installer; the rebuilt full ISO installed to a blank 20 GiB
+QEMU disk, rebooted to the installed Plasma desktop and kept the Windows
+layout, wallpaper, Kvantum and HyperOS-light colours. One installed unit still
+fails: `systemd-networkd-wait-online.service` (systemd's first-boot preset
+re-enables networkd because the installer removes `/etc/machine-id`; the test
+VM has no NIC).
 
 ## What "verified" means here
 
@@ -45,9 +52,10 @@ Three different claims get confused. Keep them apart in everything you write:
 2. Edit the right one. One package name per line, `#` comments allowed.
 3. Confirm each name exists: https://archlinux.org/packages/?q=NAME
    (a name that does not exist fails the build with `target not found`).
-4. Remember the 2 GiB limit in `docs/STATE.md`. The booted `86c91e3` full image
-   is 1,992,196,096 bytes (1.86 GiB), leaving 155,287,552 bytes (~148.1 MiB) of
-   headroom. Check the full image's size before adding packages. Prefer removing
+4. Remember the 2 GiB limit in `docs/STATE.md`. The booted and installed
+   `e4c51f7` full image is 1,992,196,096 bytes (1.86 GiB), leaving 155,287,552
+   bytes (~148.1 MiB) of headroom. Check the full image's size before adding
+   packages. Prefer removing
    something to adding something.
 5. Commit, push to `main`, read the `Check` and `ISO` workflow results.
 
@@ -107,12 +115,13 @@ trust it.
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
 2. All eleven packages are built in CI on every ISO run. The 2026-12-30
-   full and lite boots from `86c91e3` applied the Windows layout in QEMU and
-   showed Kvantum (`widgetStyle=kvantum`), the HalcoraHyperOS Light colour scheme,
-   the Halcora wallpaper and a styled Dolphin window; see
-   `docs/boot-proof/`. The macOS layout and cursor theme have not been tried on a
-   desktop, and the Plasma recolour remains partial. "CI built it" and "one
-   layout looked right" are not "the whole theme is finished".
+   full and lite live boots from `86c91e3` and the installed full system from
+   `e4c51f7` applied the Windows layout in QEMU and showed Kvantum
+   (`widgetStyle=kvantum`), the HalcoraHyperOS Light colour scheme, the Halcora
+   wallpaper and a styled Dolphin window; see `docs/boot-proof/`. The macOS
+   layout and cursor theme have not been tried on a desktop, and the Plasma
+   recolour remains partial. "CI built it" and "one layout looked right" are not
+   "the whole theme is finished".
 3. Fix exactly the thing it names, rerun, then commit. Do not add a package, and
    do not relax a check, to make a failure go away.
 4. On a Plasma 6 machine, `plasma-apply-lookandfeel --list` should show
@@ -161,6 +170,25 @@ trust it.
 - **`Nothing depends on Calamares any more` fails in `Check`** — a lowercase
   `calamares` crept back into `iso/profile`, `iso/overlay` or `iso/build.sh`.
   Remove it; the installer is `halcora-install` (ADR-17).
+- **An installed disk stops at `grub>` and `grub.cfg` has no Linux entry** —
+  this happened on the first install run (full ISO from `86c91e3`): archiso
+  keeps the kernel on the ISO, so the target `/boot` held only `grub/`, and its
+  mkinitcpio hook ran instead of the target's. Fixed in `e4c51f7`: copy
+  `/usr/lib/modules/*/vmlinuz` to `/boot/vmlinuz-linux`, remove
+  `/etc/mkinitcpio.conf.d/archiso.conf`, run `mkinitcpio -P`, then assert
+  `/vmlinuz-linux` and `initramfs-linux.img` are in `grub.cfg`. Do not ship an
+  image without that.
+- **`systemd-networkd-wait-online.service` is `failed` on the installed
+  system** — the installer removes `/etc/machine-id`, so systemd's first boot
+  applies the preset policy and re-enables `systemd-networkd` and its
+  wait-online unit; with no NIC it times out (`Timeout occurred while waiting
+  for network connectivity.`). Not fixed yet. A fix would generate the machine
+  ID in the target (`systemd-machine-id-setup`) and/or mask the networkd units,
+  and needs a new ISO and another boot to prove.
+- **The installed desktop keeps the live layout/wallpaper, or the first-run
+  dialog reappears** — `halcora-install` copies the live account's `~/.config`
+  (including `halcora/first-run-done`, kdeglobals, plasma-org.kde.plasma-desktop
+  and plasmarc) to the new account. Keep that copy when editing the installer.
 - **`cd: no such file or directory: $srcdir/Something`** — the `source=` alias
   and the directory the build `cd`s into disagree. For a git source, makepkg
   checks out into a directory named after the alias, so the alias must be spelled
@@ -243,14 +271,19 @@ trust it.
 - **overlay** — our files copied over `airootfs`. `iso/overlay/` here.
 - **squashfs** — the compressed read-only image the live system boots from.
 - **`halcora-install`** — our installer (ADR-17), started by `halcora-installer`
-  through pkexec in a Konsole window. Erases the disk it is pointed at.
+  through pkexec in a Konsole window. Erases the disk it is pointed at. It
+  partitions, unpacks the squashfs, copies the kernel and the live `~/.config`,
+  builds the initramfs, installs GRUB, removes live leftovers and creates the
+  user. Proven once in QEMU/BIOS on the full `e4c51f7` ISO; UEFI and hardware
+  installs are untested.
 - **Calamares** — the installer this project used before ADR-17. Gone from
   `iso/`; only inert branding files remain in the `halcora-branding` package.
 - **Global Theme / KFE / Look-and-Feel** — one Plasma package containing panel
   layout, colours, icons, cursor, decoration, splash. Swappable at runtime with
   `plasma-apply-lookandfeel`. This is the whole layout-switcher feature.
-- **SDDM** — the login screen. Ours autologins the `live` account on Wayland
-  (`Session=plasma`).
+- **SDDM** — the login screen. The live image autologins the `live` account on
+  Wayland (`Session=plasma`); the installer removes that drop-in, so the
+  installed system asks for the new user's password.
 - **sysusers.d** — declarative user creation at boot. Our `live` user comes from
   `iso/overlay/etc/sysusers.d/live.conf`, not from a hand-written `/etc/passwd`.
 - **nouveau** — the open NVIDIA driver. The live session uses it; the proprietary

@@ -4,10 +4,17 @@
 do not guess. On 2026-12-30 the full and lite 2026.12.30 images built from
 `86c91e3` were booted in QEMU/KVM: both reached the live Plasma 6 Wayland
 desktop, showed Halcora's first-run dialog directly with no KDE Welcome Center
-over it, and applied the Windows layout with the Halcora wallpaper. The report
-and raw captures are in `docs/boot-proof/`. The installer was not run. The most
-useful tests now are: the installer on a sacrificial disk, UEFI, the macOS
-layout, network, sound, real hardware, and Discover.
+over it, and applied the Windows layout with the Halcora wallpaper. The first
+install run, on the `86c91e3` full ISO, completed but left a disk that stopped
+at `grub>` (no kernel or initramfs in `/boot`). Commit `e4c51f7` fixed the
+installer; the rebuilt full ISO installed to a blank disk and rebooted to the
+installed Plasma desktop, keeping the Windows layout, wallpaper, Kvantum and
+HyperOS-light colours. One installed unit still fails
+(`systemd-networkd-wait-online.service`, see the install test). The report and
+raw captures are in `docs/boot-proof/`. The most useful tests now are: the
+installer and installed system on UEFI and real hardware, a fresh install from
+an ISO with the networkd fix, the macOS layout, network, sound, a lite boot
+from `e4c51f7`, and Discover.
 
 The point of this document is to get *useful* information from each run rather
 than "it didn't work".
@@ -16,8 +23,9 @@ than "it didn't work".
 
 ## Before you start
 
-- A machine you can afford to **erase**. The installer is erase-disk only and
-  has never been run. Do not use the machine holding your only copy of anything.
+- A machine you can afford to **erase**. The installer is erase-disk only. It
+  has completed one QEMU install, with one failed systemd unit left over. Do
+  not use the machine holding your only copy of anything.
 - A USB stick, 4 GB or more.
 - The ISO: https://github.com/Ron-warrior/halcora/releases/tag/prealpha
   (use the newest date; `halcora-full` for a desktop, `halcora-lite` for a
@@ -100,13 +108,29 @@ Only on a sacrificial disk.
    characters).
 4. It partitions the disk: on UEFI a 512 MiB EFI partition and one ext4 root
    partition; on BIOS a single bootable partition. Then it copies the live
-   system, writes `/etc/fstab`, creates your account, and installs GRUB.
+   system and your live account's `~/.config`, writes `/etc/fstab`, creates
+   your account, copies the kernel to `/boot/vmlinuz-linux`, builds the initramfs
+   (`Initcpio image generation successful`), and installs GRUB. On the
+   `e4c51f7` full ISO it printed `Found linux image: /boot/vmlinuz-linux` and
+   `Found initrd image: /boot/initramfs-linux.img` before finishing.
 5. It should end with `Halcora is installed on /dev/…` and tell you to remove
-   the installation medium and restart.
-6. Does the installed system boot to a login screen of its own (no autologin)?
-7. Does the account you created log in with the password you gave?
-8. If **not** bootable: is there a GRUB menu at all, or a black screen, or
+   the installation medium and restart. Booting the disk alone should show a
+   GRUB menu entry `Halcora Linux`.
+6. Does the installed system boot to a login screen of its own (no autologin),
+   showing the name you gave, and log in with your password? On the `e4c51f7`
+   QEMU install this took about 14 s from password to desktop.
+7. Does the installed desktop keep the layout, wallpaper, Kvantum style and
+   HyperOS colours from the live session, with no first-run dialog? In the
+   `e4c51f7` install it did.
+8. Open Konsole and run `systemctl --failed`. On the `e4c51f7` QEMU install
+   (BIOS, no NIC) it showed `systemd-networkd-wait-online.service loaded failed
+   failed`; report whether you see it, and anything else that failed. Also
+   check `getent passwd live` (should print nothing) and `ls /home` (should show
+   only your account).
+9. If **not** bootable: is there a GRUB menu at all, or a black screen, or
    `grub>`? That distinction is the single most valuable thing in the report.
+10. On UEFI, note whether the installer completes and whether the installed
+    system boots; UEFI install is still untested.
 
 ## If it does not boot at all
 
@@ -170,8 +194,8 @@ costs the agent a 40-minute build cycle.
 
 ## QEMU recipe
 
-The 2026-12-30 full and lite boots used QEMU 8.2.2 with KVM on Linux, headless,
-with no disk and no network at all:
+The 2026-12-30 full and lite live boots used QEMU 8.2.2 with KVM on Linux,
+headless, with no disk and no network at all:
 
     qemu-system-x86_64 \
       -machine q35 -accel kvm -cpu host \
@@ -186,8 +210,11 @@ ffmpeg. See `docs/boot-proof/README.md` for the latest report and reproduction
 commands (keys, timing, screenshot commands). If you add a network device, use
 QEMU's user-mode network (`-nic user,model=virtio-net-pci`). Use 2560–3072 MB on
 a 4 GB host; give the full image 4096 MB if the host has it (the 2026-12-30
-boots did). Add a qcow2 disk only when you are testing the installer, and
-remember that it erases the disk you name.
+boots did). For the install test, add a blank qcow2 disk (for example
+`qemu-img create -f qcow2 halcora-disk.qcow2 20G` and
+`-drive file=halcora-disk.qcow2,if=virtio,format=qcow2`) and boot the same disk
+with `-boot c` and no `-cdrom` afterwards; remember that the installer erases
+the disk you name.
 
 ## The Windows route
 

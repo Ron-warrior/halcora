@@ -21,9 +21,9 @@ with the Halcora wallpaper were observed; see `docs/boot-proof/README.md`. The
 exit criterion is not met: real hardware, UEFI, network and sound are still
 untested.
 
-**Remaining risks:** network behavior after disabling `systemd-networkd`, sound,
-UEFI/OVMF boot, and the installed system. The live account and SDDM autologin
-worked in the first QEMU boot.
+**Remaining risks:** network behavior after disabling `systemd-networkd`,
+sound, and UEFI/OVMF boot. The live account and SDDM autologin worked in the
+first QEMU boot.
 
 ## Phase 1 — The installer works
 
@@ -36,11 +36,23 @@ exactly like the live session, and reboots unaided. Then the same on a machine
 with an existing Windows install that must survive (which needs install-alongside
 first, so it is phase 4 work).
 
-**Risks:** this is the highest-risk phase in the project. `unsquashfs` from
-`/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs`, the 512 MiB ESP and ext4
-partitioning, `genfstab`, GRUB installation on both firmware types, and removing
-the live-session leftovers are all things that either work or produce an
-unbootable disk.
+**Progress:** the first install run, on the full ISO from `86c91e3`, completed
+but produced an unbootable disk (the target `/boot` had no kernel or initramfs,
+so GRUB stopped at `grub>`). Commit `e4c51f7` fixed the installer. The full ISO
+rebuilt from `e4c51f7` then installed from the live desktop to a blank 20 GiB
+QEMU disk (BIOS/syslinux) and rebooted unaided through GRUB and SDDM to the
+installed Plasma desktop, keeping the Windows layout, Halcora wallpaper,
+Kvantum style and HyperOS-light colours; the live account, autologin, polkit
+rule and sysusers file were removed. One installed unit still fails
+(`systemd-networkd-wait-online.service`: systemd's first-boot preset re-enables
+networkd because `/etc/machine-id` is removed, and the test VM has no NIC). The
+exit criterion is met for BIOS/QEMU only; UEFI install, real hardware, the
+networkd failure and an install with an existing Windows disk are still open.
+
+**Risks:** `unsquashfs` from `/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs`,
+the 512 MiB ESP and ext4 partitioning, `genfstab`, GRUB installation on UEFI,
+and the first-boot systemd preset are the parts that either work or produce an
+unbootable or degraded system.
 
 ## Phase 2 — The skin
 
@@ -69,8 +81,9 @@ visual check are still untested.
 **Exit criterion:** `halcora-layout win` and `halcora-layout macos` both produce
 the intended desktop on a freshly installed system, with no manual steps, and
 the HyperOS skin is doing the work in both. The Windows layout has been applied
-in the live full and lite QEMU sessions; the macOS layout and an installed
-system have not been checked.
+in the live full and lite QEMU sessions and on the installed full system from
+`e4c51f7`; the macOS layout and a full pixel-level visual check have not been
+done.
 
 **Risks:** the HyperOS theme will look like recoloured Fluent long before it
 looks like HyperOS. Expected; do not stall the phase waiting for beauty.

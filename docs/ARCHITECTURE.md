@@ -48,8 +48,11 @@ including `halcora-branding`. The full and lite 2026.12.30 images built from
 `86c91e3` booted in QEMU/KVM to live Plasma 6 Wayland desktops on 2026-12-30,
 with branding, Kvantum, HyperOS-light colours, Halcora wallpaper after the
 Windows layout and no KDE Welcome Center over the first-run dialog; see
-`docs/boot-proof/README.md`. The installer has never run; the macOS layout and
-UEFI path are untested.
+`docs/boot-proof/README.md`. The full image rebuilt from `e4c51f7` was installed
+to a blank disk and rebooted to the installed Plasma desktop with the same
+layout, wallpaper, Kvantum style and HyperOS-light colours; one installed unit
+(`systemd-networkd-wait-online.service`) fails on first boot. The macOS layout,
+UEFI install/boot, network, sound and real hardware are untested.
 
 - `halcora-lookandfeel-win` — Windows layout, wrapping `Fluent-kde` (`44794f2`).
   Renamed to `org.halcora.lookandfeel.win` so the switcher names a layout, not
@@ -69,9 +72,10 @@ UEFI path are untested.
 - `halcora-branding` — `os-release`, Calamares branding with a placeholder mark,
   two authored vector wallpapers (also a Plasma wallpaper package) and the
   store's featured listing at `/usr/share/discover/featuredurlrc`. Installed in
-  the image and verified in the `86c91e3` boot (os-release, Halcora wallpaper
-  selected by the layout); the store listing has not yet been loaded in
-  Discover and the wallpaper picker metadata was not separately audited.
+  the image and verified in the `86c91e3` live boots and the `e4c51f7`
+  installed system (os-release, Halcora wallpaper selected by the layout); the
+  store listing has not yet been loaded in Discover and the wallpaper picker
+  metadata was not separately audited.
 - `halcora-defaults` — `/etc/skel/.config/kdeglobals` (HyperOS light palette and
   double-click) and `/etc/skel/.config/plasma-welcomerc` (pre-seeded so KDE
   Welcome Center does not auto-open over Halcora's first-run dialog).
@@ -102,7 +106,11 @@ This should stay small. If it grows past a few hundred lines outside
   wallpaper and drops the invalid slide path. Used by `halcora-lookandfeel-win`.
 - `iso/overlay/usr/local/bin/halcora-install` and `halcora-installer` — the
   installer and the Konsole/pkexec launcher around it (ADR-17). Partitions,
-  unpacks the squashfs, creates the user, installs GRUB, removes live leftovers.
+  unpacks the squashfs, copies the kernel to `/boot/vmlinuz-linux`, copies the
+  live account's `~/.config` (layout, wallpaper, Kvantum, first-run marker),
+  creates the user, builds the initramfs, installs GRUB, removes live leftovers
+  and checks that `grub.cfg` has a Linux entry. Fixed in `e4c51f7` after the
+  first run produced an unbootable disk; proven once in QEMU/BIOS.
 - `halcora-migrate` — a command-line script. Mounts the Windows volume
   **read-only**, refuses dirty volumes rather than forcing them (Fast Startup
   leaves them dirty and `ntfs3` has no fsck), copies user data from a fixed list
@@ -126,10 +134,13 @@ This should stay small. If it grows past a few hundred lines outside
 - **Skin judgement** happens on bare metal, on the target machine. Blur-heavy
   UI in a VM on virtio-gpu misrepresents the design.
 - **Image and installer** are tested in QEMU (`run_archiso -i`, or `mkosi vm`
-  for quick rootfs iteration). The 2026-12-30 full and lite boots from `86c91e3`
-  used BIOS syslinux, no disk and no NIC; the recipe and screenshots are in
-  `docs/boot-proof/README.md`. UEFI, macOS layout, network, sound and the
-  installer are still untested.
+  for quick rootfs iteration). The 2026-12-30 full and lite live boots from
+  `86c91e3` used BIOS syslinux, no disk and no NIC; the full `e4c51f7` image was
+  additionally installed to a blank 20 GiB virtio disk with no NIC and rebooted
+  alone with BIOS syslinux. The recipe and screenshots are in
+  `docs/boot-proof/README.md`. UEFI, macOS layout, network, sound and real
+  hardware are still untested; the installed system leaves
+  `systemd-networkd-wait-online.service` failed.
 - **GPU-accelerated paths cannot be tested in the VM.** The i7-10700F has no
   integrated GPU, so passing the RTX 2060 through leaves the host with no
   display. Graphics is native-only.
