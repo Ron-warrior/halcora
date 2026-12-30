@@ -44,12 +44,12 @@ rasterises SVGs with `rsvg-convert` and packs them with `xcursorgen`.
 
 **Status:** all eleven recipes exist on `main` and were built by the ISO workflow
 in CI. All eleven are installed in images built from the current tree,
-including `halcora-branding`. The full 2026.12.30 image (built from `3657967`,
-before branding and Kvantum were added) booted in QEMU/KVM to the live Plasma 6
-Wayland desktop on 2026-12-30 and applied the Windows layout; see
-`docs/boot-proof/README.md`. The installer has never run, the macOS layout, lite
-image and UEFI path are untested, and the image with the current theme fixes
-has not been re-booted.
+including `halcora-branding`. The full and lite 2026.12.30 images built from
+`86c91e3` booted in QEMU/KVM to live Plasma 6 Wayland desktops on 2026-12-30,
+with branding, Kvantum, HyperOS-light colours, Halcora wallpaper after the
+Windows layout and no KDE Welcome Center over the first-run dialog; see
+`docs/boot-proof/README.md`. The installer has never run; the macOS layout and
+UEFI path are untested.
 
 - `halcora-lookandfeel-win` — Windows layout, wrapping `Fluent-kde` (`44794f2`).
   Renamed to `org.halcora.lookandfeel.win` so the switcher names a layout, not
@@ -69,10 +69,12 @@ has not been re-booted.
 - `halcora-branding` — `os-release`, Calamares branding with a placeholder mark,
   two authored vector wallpapers (also a Plasma wallpaper package) and the
   store's featured listing at `/usr/share/discover/featuredurlrc`. Installed in
-  the image; the store listing has not yet been loaded in Discover and
-  automatic wallpaper selection is unverified.
-- `halcora-defaults` — `/etc/skel/.config/kdeglobals`: the HyperOS light palette
-  and double-click.
+  the image and verified in the `86c91e3` boot (os-release, Halcora wallpaper
+  selected by the layout); the store listing has not yet been loaded in
+  Discover and the wallpaper picker metadata was not separately audited.
+- `halcora-defaults` — `/etc/skel/.config/kdeglobals` (HyperOS light palette and
+  double-click) and `/etc/skel/.config/plasma-welcomerc` (pre-seeded so KDE
+  Welcome Center does not auto-open over Halcora's first-run dialog).
 - `halcora-icons-fluent`, `halcora-icons-whitesur` — the icon themes the two
   layouts' Global Themes name. `halcora-icons-whitesur` passes `-p`, which
   replaces Apple's logo icon with the KDE Plasma one.
@@ -88,12 +90,16 @@ This should stay small. If it grows past a few hundred lines outside
 `halcora-theme-hyperos` and `halcora-migrate`, something is wrong.
 
 - `scripts/halcora-layout` — the layout switcher. Two ids, one
-  `plasma-apply-lookandfeel` call, one KWin reconfigure.
+  `plasma-apply-lookandfeel` call, an explicit `plasma-apply-wallpaperimage` to
+  Halcora's light wallpaper when installed, and one KWin reconfigure.
 - `scripts/fetch-themes.sh` — resolves upstream commits so packages pin rather
   than track. Build-time only, never shipped.
 - `scripts/rewrite-lookandfeel-defaults` — rewrites only the `name=` key under
   `[plasmarc][Theme]` in a Global Theme's `contents/defaults`, and fails if the
   group or key is missing or duplicated. Used by both layout PKGBUILDs.
+- `scripts/rewrite-layout-wallpaper` — replaces Fluent's hard-coded
+  `/home/vince/...` wallpaper path in its layout JS with Halcora's installed
+  wallpaper and drops the invalid slide path. Used by `halcora-lookandfeel-win`.
 - `iso/overlay/usr/local/bin/halcora-install` and `halcora-installer` — the
   installer and the Konsole/pkexec launcher around it (ADR-17). Partitions,
   unpacks the squashfs, creates the user, installs GRUB, removes live leftovers.
@@ -120,9 +126,9 @@ This should stay small. If it grows past a few hundred lines outside
 - **Skin judgement** happens on bare metal, on the target machine. Blur-heavy
   UI in a VM on virtio-gpu misrepresents the design.
 - **Image and installer** are tested in QEMU (`run_archiso -i`, or `mkosi vm`
-  for quick rootfs iteration). The first QEMU/KVM boot on 2026-12-30 used BIOS
-  syslinux, no disk and no NIC; the recipe and screenshots are in
-  `docs/boot-proof/README.md`. UEFI, lite, macOS layout, network, sound and the
+  for quick rootfs iteration). The 2026-12-30 full and lite boots from `86c91e3`
+  used BIOS syslinux, no disk and no NIC; the recipe and screenshots are in
+  `docs/boot-proof/README.md`. UEFI, macOS layout, network, sound and the
   installer are still untested.
 - **GPU-accelerated paths cannot be tested in the VM.** The i7-10700F has no
   integrated GPU, so passing the RTX 2060 through leaves the host with no

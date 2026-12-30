@@ -1,13 +1,13 @@
 # Testing
 
 **For a human, or an agent with a QEMU/KVM VM.** Record what you actually see;
-do not guess. The first boot happened on 2026-12-30 in QEMU/KVM: the full
-2026.12.30 image reached the live Plasma 6 Wayland desktop, showed the first-run
-dialog and applied the Windows layout. The report and raw captures are in
-`docs/boot-proof/`. That image predated branding and Kvantum, and the installer
-was not run. The most useful tests now are: the rebuilt image, UEFI, the lite
-image, the macOS layout, network, sound, real hardware, and the installer on a
-sacrificial disk.
+do not guess. On 2026-12-30 the full and lite 2026.12.30 images built from
+`86c91e3` were booted in QEMU/KVM: both reached the live Plasma 6 Wayland
+desktop, showed Halcora's first-run dialog directly with no KDE Welcome Center
+over it, and applied the Windows layout with the Halcora wallpaper. The report
+and raw captures are in `docs/boot-proof/`. The installer was not run. The most
+useful tests now are: the installer on a sacrificial disk, UEFI, the macOS
+layout, network, sound, real hardware, and Discover.
 
 The point of this document is to get *useful* information from each run rather
 than "it didn't work".
@@ -60,15 +60,16 @@ Do these in order. After each, note the result — the failures are the useful p
    whether to start with the Windows-style layout or the macOS-style layout
    (buttons **Windows** and **macOS**)? Which layout did you pick? A second
    dialog should offer to open Xiaomi's MiSans page — say whether it appeared.
-   **Known issue:** KDE's stock **Welcome Center** opened in front of Halcora's
-   dialog on the first boot. Record whether it still covers the dialog; close
-   it (Alt+F4) if it does.
+   On the 2026-12-30 `86c91e3` full and lite boots, KDE's stock **Welcome
+   Center** did not auto-open. Record whether it appears; close it (Alt+F4) if
+   it does, and report that.
 5. Does the Plasma desktop appear? Expected, if the Halcora packages loaded: the
    chosen layout with the HyperOS colour scheme, icons and window decoration.
    Record what you actually see. **Stock Breeze blue with default icons** means
    the Halcora packages did not apply — that is an important bug, not taste.
-   On the first boot the background after choosing Windows was plain white; say
-   whether a Halcora wallpaper is selected now, or whether it is still blank.
+   In the 2026-12-30 `86c91e3` boots, choosing Windows selected the Halcora
+   wallpaper (pale blue/white) and removed the stock KDE flower; say whether you
+   see the Halcora wallpaper, the stock KDE wallpaper, or a blank background.
    Check whether Qt applications use the Kvantum widget style and whether
    `cat /etc/os-release` says Halcora (it should also show `IMAGE_ID=halcora-full`
    or `halcora-lite` and `IMAGE_VERSION`).
@@ -169,23 +170,24 @@ costs the agent a 40-minute build cycle.
 
 ## QEMU recipe
 
-The first boot used QEMU 8.2.2 with KVM on Linux, headless, with no disk and no
-network at all:
+The 2026-12-30 full and lite boots used QEMU 8.2.2 with KVM on Linux, headless,
+with no disk and no network at all:
 
     qemu-system-x86_64 \
       -machine q35 -accel kvm -cpu host \
-      -m 2560 -smp 2 \
+      -m 4096 -smp 2 \
       -vga std -display none -nic none \
       -cdrom halcora-full-YYYY.MM.DD-x86_64.iso -boot d -no-reboot \
       -monitor unix:/tmp/halcora-monitor.sock,server,nowait \
       -serial file:/tmp/halcora-serial.log
 
 Take screenshots through the monitor with `screendump` and convert the PPM with
-ffmpeg. See `docs/boot-proof/README.md` for exactly how the first run was driven
-(keys, timing, screenshot commands). If you add a network device, use QEMU's
-user-mode network (`-nic user,model=virtio-net-pci`). Use 2560 MB on a 4 GB host;
-give the full image more if the host has it. Add a qcow2 disk only when you are
-testing the installer, and remember that it erases the disk you name.
+ffmpeg. See `docs/boot-proof/README.md` for the latest report and reproduction
+commands (keys, timing, screenshot commands). If you add a network device, use
+QEMU's user-mode network (`-nic user,model=virtio-net-pci`). Use 2560–3072 MB on
+a 4 GB host; give the full image 4096 MB if the host has it (the 2026-12-30
+boots did). Add a qcow2 disk only when you are testing the installer, and
+remember that it erases the disk you name.
 
 ## The Windows route
 

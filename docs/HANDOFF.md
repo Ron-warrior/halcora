@@ -20,8 +20,10 @@ configuration, and the scripts are genuinely small. The design goal is that
 someone arriving from Windows finds nothing to relearn, and the visual goal is
 HyperOS on top of a Windows-shaped skeleton. The full 2026.12.30 image booted in
 QEMU/KVM to the live Plasma desktop and applied the Windows layout on
-2026-12-30 (`docs/boot-proof/README.md`). The installer has never run, and the
-theme fixes made after that boot have not been re-booted.
+2026-12-30 (`docs/boot-proof/README.md`), and both the full and lite images
+built from `86c91e3` booted again that day with Welcome Center suppressed, the
+Halcora wallpaper selected after the Windows layout, and `C.UTF-8` active. The
+installer has never run.
 
 ## What "verified" means here
 
@@ -43,10 +45,10 @@ Three different claims get confused. Keep them apart in everything you write:
 2. Edit the right one. One package name per line, `#` comments allowed.
 3. Confirm each name exists: https://archlinux.org/packages/?q=NAME
    (a name that does not exist fails the build with `target not found`).
-4. Remember the 2 GiB limit in `docs/STATE.md`. The 2026.12.30 full image was
-   1.85 GiB (about 150 MiB of headroom) before `kvantum` and `halcora-branding`
-   were added; check the rebuilt size. Prefer removing something to adding
-   something.
+4. Remember the 2 GiB limit in `docs/STATE.md`. The booted `86c91e3` full image
+   is 1,992,196,096 bytes (1.86 GiB), leaving 155,287,552 bytes (~148.1 MiB) of
+   headroom. Check the full image's size before adding packages. Prefer removing
+   something to adding something.
 5. Commit, push to `main`, read the `Check` and `ISO` workflow results.
 
 ### P2 — Add or change a file in the live system
@@ -83,10 +85,11 @@ little in it.
 4. Fix exactly that. Push. Do not bundle a second speculative fix.
 5. `iso.yml` only triggers on pushes to `main` that touch `iso/**`,
    `packages/**`, `scripts/**` or `.github/workflows/iso.yml`, on pull requests
-   that touch those, and on manual `workflow_dispatch`. A push to a branch or a
-   docs-only push runs `Check` and nothing else, so an `iso/` change on a branch
-   is **unbuilt** until it lands on `main` or someone uses Run workflow on that
-   branch. Say "unbuilt", never "unchanged".
+   that touch those, and on manual `workflow_dispatch`. `Check` has the same
+   path filters (plus `store/**`). A push to a branch or a docs-only push runs
+   neither workflow, so an `iso/` change on a branch is **unbuilt** until it lands
+   on `main` or someone uses Run workflow on that branch. Say "unbuilt", never
+   "unchanged".
 
 ### P5 — Update the state
 
@@ -103,10 +106,13 @@ trust it.
 
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
-2. All eleven packages are built in CI on every ISO run. The first boot applied
-   the Windows layout in QEMU, but the macOS layout, Kvantum theme and Plasma
-   recolour have not been visually checked. "CI built it" and "one dialog ran"
-   are not "the theme looks right".
+2. All eleven packages are built in CI on every ISO run. The 2026-12-30
+   full and lite boots from `86c91e3` applied the Windows layout in QEMU and
+   showed Kvantum (`widgetStyle=kvantum`), the HalcoraHyperOS Light colour scheme,
+   the Halcora wallpaper and a styled Dolphin window; see
+   `docs/boot-proof/`. The macOS layout and cursor theme have not been tried on a
+   desktop, and the Plasma recolour remains partial. "CI built it" and "one
+   layout looked right" are not "the whole theme is finished".
 3. Fix exactly the thing it names, rerun, then commit. Do not add a package, and
    do not relax a check, to make a failure go away.
 4. On a Plasma 6 machine, `plasma-apply-lookandfeel --list` should show
@@ -174,6 +180,11 @@ trust it.
   section-scoped on purpose and refuses to guess. Inspect the real
   `contents/defaults`, then update the helper and its fixture test in
   `check.yml`; do not fall back to a global `sed 's/^name=/'`.
+- **`halcora-lookandfeel-win` fails in `rewrite-layout-wallpaper`** — upstream
+  Fluent renamed or removed the hard-coded `/home/vince/...` wallpaper path in
+  its layout JS. Inspect the real `contents/layouts/org.kde.plasma.desktop-layout.js`,
+  update `scripts/rewrite-layout-wallpaper` and its fixture test in `check.yml`,
+  and keep the target pointed at an installed Halcora wallpaper.
 - **`gd-`/Qt apps look unstyled after a rebuild** — Kvantum keys its style on the
   directory name, so `HalcoraHyperOS.kvconfig` and `HalcoraHyperOS.svg` (plus the
   `HalcoraHyperOSDark.*` pair) must match `HalcoraHyperOS/`. Renaming one without
