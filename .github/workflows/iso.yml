@@ -193,10 +193,12 @@ jobs:
             Built from ${{ github.sha }}.
 
             An early prealpha image. The 2026.12.30 full image booted in QEMU/KVM
-            to the live KDE Plasma 6 Wayland desktop; boot reports, screenshots,
-            asset sizes and SHA-256 hashes are in docs/boot-proof. The installer
-            has never started or completed an install. UEFI, the macOS layout,
-            network, sound and real hardware are untested.
+            to the live KDE Plasma 6 Wayland desktop, and the first installer run
+            showed that the installed disk could not boot; this build fixes that.
+            Boot and install reports, screenshots, asset sizes and SHA-256 hashes
+            are in docs/boot-proof. UEFI, the macOS layout, network, sound and
+            real hardware are untested; anything not recorded in docs/boot-proof
+            has not been tested.
 
             **Two images, same shell.**
 
@@ -217,8 +219,9 @@ jobs:
             What it is: Plasma 6 on Wayland, SDDM autologin to a `live` account,
             NetworkManager, Kvantum with the HalcoraHyperOS theme selected, the
             Halcora HyperOS palette, icons and cursor theme, both layouts, and the
-            `halcora-install` installer script, which unpacks the live squashfs to
-            disk. At the first live login Halcora's dialog asks: Windows layout or
+            `halcora-install` installer script, which copies the live system, kernel
+            and initramfs to disk and installs GRUB. At the first live login
+            Halcora's dialog asks: Windows layout or
             macOS layout. KDE Welcome Center is pre-seeded so it does not open
             over that dialog, and the Windows layout selects the installed
             Halcora wallpaper.

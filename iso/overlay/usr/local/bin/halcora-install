@@ -11,8 +11,10 @@
 #   1. asks which disk, and confirms it by typing the device name back
 #   2. partitions it: an EFI system partition and one root partition
 #   3. unpacks the live system's squashfs onto the root partition
-#   4. creates the user and sets passwords
-#   5. installs the bootloader for both UEFI and BIOS
+#   4. creates the user and sets passwords, keeping the layout chosen in the
+#      live session for the new account
+#   5. puts the kernel in /boot and builds a normal initramfs, then installs
+#      the bootloader for both UEFI and BIOS
 #   6. removes the live-session leftovers that must not survive installation
 #
 # It erases the chosen disk. There is no install-alongside path, and there is
@@ -21,11 +23,17 @@
 # Runs as root. The desktop launcher reaches it through pkexec and the polkit
 # rule in /etc/polkit-1/rules.d/49-halcora-live.rules.
 #
-# NOT YET TESTED. This has never run on hardware. Read every step before trusting it.
+# The first QEMU install test on 2026-12-30 found two bugs that are fixed here:
+# the image's /boot is empty (archiso keeps the kernel and initramfs on the
+# ISO), so GRUB wrote a grub.cfg with no Linux entry and the disk stopped at
+# `grub>`; and useradd copied only /etc/skel, so the layout chosen in the live
+# session was left behind in /home/live. The test report is in
+# docs/boot-proof/README.md.
 
 set -euo pipefail
 
 SQUASHFS_GLOB='/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs'
+SQUASHFS_COPYTORAM='/run/archiso/copytoram/airootfs.sfs'
 TARGET=/mnt/halcora
 ESP_MB=512
 
@@ -40,11 +48,20 @@ if [[ $EUID -ne 0 ]]; then
     die "must run as root (the launcher uses pkexec)"
 fi
 
-for tool in sfdisk mkfs.fat mkfs.ext4 mount umount unsquashfs arch-chroot grub-install genfstab blkid; do
+for tool in sfdisk mkfs.fat mkfs.ext4 mount umount unsquashfs arch-chroot grub-install genfstab blkid mkinitcpio; do
     need "$tool"
 done
 
-[[ -f $SQUASHFS_GLOB ]] || die "live system image not found at $SQUASHFS_GLOB; the ISO layout has changed"
+# archiso mounts the ISO at /run/archiso/bootmnt, except when it copies the
+# root image to RAM (copytoram=auto on a USB stick with enough memory): then
+# the image lives at /run/archiso/copytoram/airootfs.sfs and bootmnt is gone.
+if [[ -f $SQUASHFS_GLOB ]]; then
+    squashfs=$SQUASHFS_GLOB
+elif [[ -f $SQUASHFS_COPYTORAM ]]; then
+    squashfs=$SQUASHFS_COPYTORAM
+else
+    die "live system image not found at $SQUASHFS_GLOB or $SQUASHFS_COPYTORAM; the ISO layout has changed"
+fi
 
 # ---- choose the disk ------------------------------------------------------
 
@@ -57,9 +74,29 @@ device="/dev/$disk"
 [[ -b $device ]] || die "$device is not a block device"
 
 # Refuse the disk the live system is running from. Erasing it would destroy the
-# installer while it runs.
+# installer while it runs. If copytoram unmounted the boot medium, recover the
+# device from the same kernel command line archiso used to find it.
 live_source=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)
-live_disk=$(lsblk -no PKNAME "$live_source" 2>/dev/null | head -n1 || true)
+if [[ -z $live_source ]]; then
+    cmdline=$(cat /proc/cmdline)
+    archisodevice=$(printf '%s\n' "$cmdline" | sed -n 's/.*archisodevice=\([^ ]*\).*/\1/p')
+    searchuuid=$(printf '%s\n' "$cmdline" | sed -n 's/.*archisosearchuuid=\([^ ]*\).*/\1/p')
+    isolabel=$(printf '%s\n' "$cmdline" | sed -n 's/.*archisolabel=\([^ ]*\).*/\1/p')
+    if [[ -n $archisodevice ]]; then
+        live_source=$archisodevice
+    elif [[ -n $searchuuid ]]; then
+        live_source=$(blkid -U "$searchuuid" 2>/dev/null || true)
+    elif [[ -n $isolabel ]]; then
+        live_source=$(blkid -L "$isolabel" 2>/dev/null || true)
+    fi
+fi
+live_disk=""
+if [[ -n $live_source && -b $live_source ]]; then
+    live_disk=$(lsblk -no PKNAME "$live_source" 2>/dev/null | head -n1 || true)
+    if [[ -z $live_disk ]]; then
+        live_disk=$(basename "$(readlink -f "$live_source")")
+    fi
+fi
 if [[ -n $live_disk && $disk == "$live_disk" ]]; then
     die "$device is the disk this installer is running from. Choose another."
 fi
@@ -130,11 +167,12 @@ say "Copying the live system to disk (this takes several minutes)"
 # unsquashfs writes the image's own tree, so the installed system is exactly the
 # live system. Ownership and modes are preserved (-no-xattrs keeps the copy
 # portable across filesystems that lack them).
-unsquashfs -f -d "$TARGET" -no-xattrs "$SQUASHFS_GLOB"
+unsquashfs -f -d "$TARGET" -no-xattrs "$squashfs"
 
 # The live system's own autologin and live account must not survive into the
 # installed system. These are removed rather than edited, so a missed edit cannot
-# leave them behind.
+# leave them behind. /home/live is removed after the chosen settings are copied
+# to the new account below.
 rm -f  "$TARGET/etc/sysusers.d/live.conf" \
        "$TARGET/etc/sysusers.d/autologin.conf" \
        "$TARGET/etc/polkit-1/rules.d/49-halcora-live.rules" \
@@ -143,13 +181,48 @@ rm -f  "$TARGET/etc/sysusers.d/live.conf" \
        "$TARGET/usr/local/bin/halcora-installer" \
        "$TARGET/usr/local/bin/halcora-installer-root" \
        "$TARGET/usr/local/bin/halcora-install"
-rm -f  "$TARGET/etc/sddm.conf.d/halcora-live.conf"
-rm -rf "$TARGET/home/live"
 sed -i '/^live:/d' "$TARGET/etc/passwd" "$TARGET/etc/shadow" "$TARGET/etc/group" "$TARGET/etc/gshadow" 2>/dev/null || true
+
+# releng enables units that only make sense on the live medium. Left behind,
+# pacman-init would hide and rebuild the pacman keyring on every boot, and
+# systemd would log broken wants for services this package set does not ship.
+for unit in \
+    "$TARGET/etc/systemd/system/pacman-init.service" \
+    "$TARGET/etc/systemd/system/etc-pacman.d-gnupg.mount" \
+    "$TARGET/etc/systemd/system/choose-mirror.service" \
+    "$TARGET/etc/systemd/system/livecd-talk.service" \
+    "$TARGET/etc/systemd/system/livecd-alsa-unmuter.service" \
+    "$TARGET/etc/systemd/system/multi-user.target.wants/pacman-init.service" \
+    "$TARGET/etc/systemd/system/multi-user.target.wants/choose-mirror.service" \
+    "$TARGET/etc/systemd/system/multi-user.target.wants/livecd-talk.service" \
+    "$TARGET/etc/systemd/system/multi-user.target.wants/iwd.service" \
+    "$TARGET/etc/systemd/system/sound.target.wants/livecd-alsa-unmuter.service" \
+    "$TARGET/etc/systemd/system/dbus-org.freedesktop.network1.service" \
+    "$TARGET/etc/systemd/system/multi-user.target.wants/systemd-networkd.service" \
+    "$TARGET/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service" \
+    "$TARGET/etc/systemd/system/sockets.target.wants/systemd-networkd.socket" \
+    "$TARGET/etc/systemd/system/systemd-networkd-wait-online.service.d"; do
+    rm -rf "$unit"
+done
+# Dangling wants (cloud-init, sshd, hypervisor guest agents, ModemManager,
+# pcscd) point at units that are not in this package set.
+find "$TARGET/etc/systemd/system" -xtype l -delete
 
 # Generated fresh for this machine. Copying the live one would make two machines
 # share an identity.
 rm -f "$TARGET/etc/machine-id"
+
+# Drop SDDM autologin, but keep the login screen settings (numlock and the
+# Breeze greeter) the live drop-in happened to carry.
+rm -f "$TARGET/etc/sddm.conf.d/halcora-live.conf"
+install -d "$TARGET/etc/sddm.conf.d"
+cat >"$TARGET/etc/sddm.conf.d/10-halcora.conf" <<'EOF'
+[General]
+Numlock=on
+
+[Theme]
+Current=breeze
+EOF
 
 # ---- system files ---------------------------------------------------------
 
@@ -170,8 +243,40 @@ install -d -m 0750 "$TARGET/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$TARGET/etc/sudoers.d/10-wheel"
 chmod 0440 "$TARGET/etc/sudoers.d/10-wheel"
 
+# releng's /etc/passwd points root at /usr/bin/zsh, which is not installed, so
+# su and sudo -i fail after installation. Use the shell that is present.
+sed -i 's|^root:x:0:0:root:/root:/usr/bin/zsh$|root:x:0:0:root:/root:/usr/bin/bash|' \
+    "$TARGET/etc/passwd"
+
+# Keep the layout chosen in the live session. The target's /home/live is
+# removed above, and useradd only copies /etc/skel; the chosen look-and-feel,
+# wallpaper, Kvantum widget style and first-run marker live in the running live
+# account's ~/.config. Copy them into the new account's home.
+say "Keeping the desktop settings chosen in the live session"
+if [[ -d /home/live/.config ]]; then
+    mkdir -p "$TARGET/home/$username/.config"
+    cp -a /home/live/.config/. "$TARGET/home/$username/.config/"
+    arch-chroot "$TARGET" chown -R "$username:$username" "/home/$username"
+fi
+rm -rf "$TARGET/home/live"
+
 # The live system had autologin. The installed system asks for the password.
 rm -rf "$TARGET/etc/systemd/system/getty@tty1.service.d"
+
+# ---- kernel and initramfs -------------------------------------------------
+
+# archiso empties /boot in the squashfs and keeps the kernel only on the ISO.
+# The installed system needs a real kernel in /boot and a normal initramfs:
+# the live initramfs uses the archiso hooks and waits for an ISO that will not
+# be there. Without both, grub-mkconfig writes no Linux entry and the disk stops
+# at the grub> prompt.
+say "Installing the kernel and building the initramfs"
+kernel=$(ls "$TARGET"/usr/lib/modules/*/vmlinuz 2>/dev/null | head -n1 || true)
+[[ -n $kernel && -f $kernel ]] || die "kernel image not found under $TARGET/usr/lib/modules"
+install -Dm644 "$kernel" "$TARGET/boot/vmlinuz-linux"
+rm -f "$TARGET/etc/mkinitcpio.conf.d/archiso.conf"
+arch-chroot "$TARGET" mkinitcpio -P
+[[ -s "$TARGET/boot/initramfs-linux.img" ]] || die "mkinitcpio did not create /boot/initramfs-linux.img"
 
 # ---- bootloader -----------------------------------------------------------
 
@@ -185,7 +290,14 @@ else
     arch-chroot "$TARGET" grub-install --target=i386-pc "$device"
 fi
 
+# Name the menu after Halcora rather than Arch; grub's package default is Arch.
+if [[ -f "$TARGET/etc/default/grub" ]]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Halcora"/' "$TARGET/etc/default/grub"
+fi
+
 arch-chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg
+grep -q '/vmlinuz-linux' "$TARGET/boot/grub/grub.cfg" ||
+    die "grub-mkconfig did not write a Linux boot entry; the installed disk would not boot"
 
 # ---- finish ---------------------------------------------------------------
 

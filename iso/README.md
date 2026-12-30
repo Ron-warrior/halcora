@@ -57,15 +57,13 @@ all eleven packages to the image list:
 `halcora-branding` is included now: it installs `/etc/os-release`, the two
 vector wallpapers (also packed as a Plasma wallpaper package) and the store
 listing. Without `HALCORA_REPO` the image builds with stock Plasma and no Halcora
-packages at all. CI sets it now: the last ISO build (2026-12-30, run on
-`3657967`) built both tiers and all packages successfully. The first image to
-boot (also 2026-12-30, `3657967`) was built before branding and Kvantum were
-added, and is the subject of `docs/boot-proof/`.
+packages at all. CI sets it: every ISO run builds the packages and both tiers
+from the same commit.
 
 Nothing can be built or tested on the user's device, so **CI is the real build
-host**. An ISO that has not been through the workflow has not been built. One
-image has been booted: the full 2026.12.30 ISO in QEMU/KVM, to the live desktop
-and Windows layout. The rebuilt image from this commit has not been booted yet.
+host**. An ISO that has not been through the workflow has not been built. The
+boot and install evidence, with image sizes and SHA-256 hashes, is in
+`docs/boot-proof/README.md`; a build not recorded there has not been booted.
 
 ## Releases
 
@@ -78,14 +76,8 @@ November ISOs are gone, and the release now carries only the current pair,
 
 GitHub caps a release asset at 2 GiB. The workflow measures each ISO and fails
 with a plain message rather than letting the upload fail as an opaque 422. The
-booted 2026.12.30 pair is: full `halcora-full-2026.12.30-x86_64.iso` —
-1,990,328,320 bytes (1.85 GiB), SHA-256
-`14cbc9a140c9471c3e042a20d93279b37d463a202abaccf366b8cae2cdc3227f`, about
-150 MiB under the cap; lite `halcora-lite-2026.12.30-x86_64.iso` —
-1,547,599,872 bytes (1.44 GiB), SHA-256
-`070bfc646912828fa122dc44a5892d1501e6ae716d4790ed358aa9cc75faa366`. The next
-build adds `kvantum` and `halcora-branding`, so CI must measure the full image
-again.
+sizes and SHA-256 hashes of the images that were booted, and of the installer
+test, are in `docs/boot-proof/README.md`.
 
 ## Two tiers
 
@@ -138,8 +130,11 @@ tier a machine would get. It is a preview of a decision, not of the system.
 - `halcora-install`, Halcora's own shell-script installer, started from
   **Install Halcora** in a Konsole window through pkexec. It asks for a disk and
   confirmation, partitions and formats it, unpacks the squashfs, creates the
-  user, installs GRUB for UEFI or BIOS, and removes the live-session leftovers.
-  A polkit rule lets the passwordless `live` account run exactly that script.
+  user, copies the kernel into `/boot` and builds a normal initramfs, copies the
+  live account's `~/.config` into the new account so the chosen layout, Kvantum
+  style and wallpaper persist, removes the live-session leftovers, and installs
+  GRUB for UEFI or BIOS. A polkit rule lets the passwordless `live` account run
+  exactly that script.
 - Two UEFI boot entries: releng's default and a copy with
   `module_blacklist=nouveau,nouveau_drm nouveau.modeset=0` (ADR-8). The second
   boots the same kernel with the same absent proprietary driver; it is the entry
@@ -147,22 +142,23 @@ tier a machine would get. It is a preview of a decision, not of the system.
 
 ## Known gaps
 
-1. **Only the pre-fix image booted, and only in QEMU/KVM.** The full 2026.12.30
-   ISO reached the live Plasma 6 Wayland desktop in about 85 seconds, showed the
-   first-run dialog and applied the Windows layout. The installer was not run.
-   UEFI, the lite image, the macOS layout, network, sound and real hardware are
-   untested, and the rebuilt image with branding, Kvantum and the new theme
-   rewrites has not been booted.
-2. **KDE's Welcome Center covers Halcora's first-run dialog.** It opened in
-   front of the dialog on the first boot. A new user must close it to see
-   Halcora's question. Not fixed yet.
-3. **The desktop background was plain white after the Windows layout applied.**
-   The booted image predated `halcora-branding`. The rebuilt image adds
-   wallpapers, but automatic wallpaper selection after a layout switch is not
-   verified. The wallpaper package metadata is also unverified.
+1. **Only BIOS/QEMU/KVM is booted, and most of the system is still untested.**
+   The 2026.12.30 full and lite images from `86c91e3` reached live Plasma 6
+   Wayland desktops in QEMU/KVM (BIOS/syslinux). The first installer run on the
+   full image produced an unbootable disk (`/boot` was empty and `grub.cfg` had
+   no Linux entry); the fixes are in this build. `docs/boot-proof/README.md`
+   records which screenshots exist and what is still unverified. UEFI, the
+   macOS layout, network, sound and real hardware remain untested.
+2. **KDE's Welcome Center was fixed in `86c91e3`.** The pre-seeded
+   `plasma-welcomerc` stops it auto-opening over Halcora's first-run dialog; the
+   live boot screenshots in `docs/boot-proof/` show the Halcora dialog in front.
+   Manual launch of Welcome Center is untested.
+3. **The Windows-layout wallpaper was fixed in `86c91e3`.** The Fluent layout's
+   `/home/vince` path is rewritten to the Halcora wallpaper and `halcora-layout`
+   applies it explicitly. The wallpaper picker metadata is unverified.
 4. **The installer is text prompts in a terminal.** It erases the named disk
-   after the user types the name again. It is erase-disk only and has never
-   completed or started an install. A graphical installer is a later job.
+   after the user types the name again. It is erase-disk only; install-alongside
+   is not planned yet. A graphical installer is a later job.
 5. **No NVIDIA driver in the image.** The live session uses nouveau; the second
    UEFI boot entry only blacklists nouveau (ADR-8, ADR-16). No driver is
    installed at install time.
