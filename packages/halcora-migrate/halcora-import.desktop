@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Import Files from Windows
+Comment=Copy Documents, Desktop, Downloads, Pictures, Music and Videos from a Windows disk (read-only)
+# The wrapper opens a Halcora-titled Konsole and elevates, so the prompts and
+# the list of copied folders stay readable after the command exits.
+Exec=/usr/bin/halcora-import
+Icon=system-file-manager
+Terminal=false
+Categories=Utility;FileTools;
+StartupNotify=true

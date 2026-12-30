@@ -1,0 +1,39 @@
+#!/bin/sh
+# halcora-import — open a terminal and run halcora-migrate as root.
+#
+# This is what the "Import Files from Windows" desktop entry runs.
+# halcora-migrate mounts a Windows disk read-only and copies files out of it,
+# so it needs root and it prints progress while it works. A Konsole window
+# keeps its questions and messages on screen after it exits (--hold).
+set -eu
+
+migrate=/usr/bin/halcora-migrate
+title='Import Files from Windows'
+
+if [ ! -x "$migrate" ]; then
+    command -v kdialog >/dev/null 2>&1 &&
+        kdialog --title "$title" --error \
+            'halcora-migrate is missing from this system. That is a bug in the package, not something you did.'
+    echo "halcora-import: $migrate not found" >&2
+    exit 1
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    exec "$migrate"
+fi
+
+# Passwordless sudo: no prompt at all.
+if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+    exec konsole --title "$title" --hold -e sudo -n "$migrate"
+fi
+
+# A normal account in the wheel group (the installed system): sudo asks for
+# its password inside Konsole, the same window that prints the progress.
+if id -nG | tr ' ' '\n' | grep -qx wheel; then
+    exec konsole --title "$title" --hold -e sudo "$migrate"
+fi
+
+# Otherwise ask through polkit. The live session has no password to give sudo;
+# its polkit rule can grant this one program, and halcora-migrate reads
+# PKEXEC_UID to learn which account owns the copied files.
+exec konsole --title "$title" --hold -e pkexec "$migrate"

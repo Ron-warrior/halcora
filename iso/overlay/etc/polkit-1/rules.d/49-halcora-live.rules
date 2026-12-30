@@ -1,12 +1,15 @@
-// Let the live account start the installer without a password.
+// Let the live account start the installer and the Windows file importer
+// without a password.
 //
 // pkexec authenticates through polkit, and the live account has no password at
 // all — autologin means nobody types one — so pkexec has nothing to ask for and
 // refuses. Without this rule the installer's icon does nothing, which is
 // indistinguishable from a broken image.
 //
-// The grant is one user, one action, one program path. It used to name a
-// Calamares helper; Halcora now installs itself, so it names that instead.
+// The grant is one user, one action, two program paths. It used to name a
+// Calamares helper; Halcora now installs itself, so it names that instead, and
+// the "Import Files from Windows" launcher's halcora-migrate next to it.
+// halcora-migrate reads PKEXEC_UID so the copied files belong to live, not root.
 //
 // This file is one of the live-session leftovers halcora-install deletes
 // before the installed system boots.
@@ -19,7 +22,8 @@ polkit.addRule(function (action, subject) {
         return null;
     }
     var program = action.lookup("program");
-    if (program === "/usr/local/bin/halcora-install") {
+    if (program === "/usr/local/bin/halcora-install" ||
+        program === "/usr/bin/halcora-migrate") {
         return polkit.Result.YES;
     }
     return null;

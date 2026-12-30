@@ -3,11 +3,14 @@
 # The Windows import tool. ADR-10 is the specification: mount read-only, refuse a
 # dirty volume, never write to the Windows side.
 #
-# Running it from the installer is phase 4; the script works on its own from a
-# terminal, which is the version that can be iterated on without an installer
-# that has never completed an install.
+# Wired into the desktop as well as the command line: "Import Files from
+# Windows" in the application menu runs halcora-import, which opens Konsole and
+# runs halcora-migrate as root (sudo or pkexec). Running it by hand still works:
+#   sudo halcora-migrate [DEVICE [PROFILE]]
 #
-# Built in CI by the ISO workflow (2026-12-27); never run.
+# Built in CI by the ISO workflow. The volume checks were exercised against
+# ntfs-3g's own ntfsinfo on clean, dirty and non-NTFS images; the read-only
+# copy path has not run against a real Windows disk yet.
 
 pkgname=halcora-migrate
 pkgver=0.1.0
@@ -16,13 +19,20 @@ pkgdesc="Copy a Windows user's files onto Halcora, read-only"
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')
-# ntfsprogs provides ntfsfix, which is how the dirty-volume check is made.
-# util-linux provides lsblk and mount and is already in the base system; it is
-# named so the dependency is a claim rather than an assumption.
-depends=('ntfs-3g' 'ntfsprogs' 'rsync' 'util-linux')
+# ntfsprogs provides ntfsinfo, the read-only volume flag dump used to detect a
+# dirty volume; ntfs-3g provides the read-only driver named by mount -t.
+# util-linux provides lsblk, findmnt's mountpoint probe and mount itself and is
+# already in the base system; it is named so the dependency is a claim rather
+# than an assumption. konsole is the window the desktop entry opens, sudo is the
+# installed system's elevation path, and polkit provides pkexec for the live
+# session's path. All are already in the image.
+depends=('ntfs-3g' 'ntfsprogs' 'rsync' 'util-linux' 'konsole' 'sudo' 'polkit')
 source=()
 sha256sums=()
 
 package() {
   install -Dm755 "$startdir/migrate.sh" "$pkgdir/usr/bin/halcora-migrate"
+  install -Dm755 "$startdir/halcora-import" "$pkgdir/usr/bin/halcora-import"
+  install -Dm644 "$startdir/halcora-import.desktop" \
+    "$pkgdir/usr/share/applications/halcora-import.desktop"
 }
