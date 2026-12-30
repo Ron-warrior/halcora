@@ -1,4 +1,29 @@
-# Clean install proof: 2026-12-30 rebuild (commit 831c504)
+# Boot proofs
+
+## Fix round: 2026-12-30 (build from `a44e8ef`)
+
+The full report is
+[halcora-2026.12.30-fix-notes.md](halcora-2026.12.30-fix-notes.md). All boots
+used os-kit, https://github.com/Ron-warrior/os-kit, `bin/qemu-boot.py`.
+
+| Item | What was seen | Proof |
+|---|---|---|
+| macOS layout | Live full ISO, BIOS: Windows layout before, then `halcora-layout macos` gives a top bar (kickoff, Global Menu app menu, tray, clock), no bottom taskbar, a bottom floating dock, and red/yellow/green buttons at the top left of Dolphin and Konsole; `ButtonsOnLeft=XIA`, `LookAndFeelPackage=org.halcora.lookandfeel.macos` | [01-before](halcora-2026.12.30-fix-macos-01-windows-before-clock-1280x800.png), [02-after](halcora-2026.12.30-fix-macos-02-after-1280x800.png), [03-dolphin](halcora-2026.12.30-fix-macos-03-dolphin-buttons-menu.png), [04-config](halcora-2026.12.30-fix-macos-04-config-values.png) |
+| Plasma style recolour, 120/120 | Live full ISO, BIOS: Windows layout at 1280x800, and at 1920x1080 after `kscreen-doctor output.Virtual-1.mode.1920x1080@60`, with the launcher open. Package build: 120/120 `.svgz` changed, 0 mapped Breeze literals, accent in 85 files | [desktop 1280](halcora-2026.12.30-fix-theme-01-desktop-1280x800.png), [launcher 1280](halcora-2026.12.30-fix-theme-02-launcher-dolphin-1280x800.png), [desktop 1920](halcora-2026.12.30-fix-theme-03-desktop-1920x1080.png), [launcher 1920](halcora-2026.12.30-fix-theme-04-launcher-1920x1080.png) |
+| Clock at 1280x800 | Windows taskbar shows `18:02` / `30 12 2026` (also `18:07`, `18:12`, `18:16`, `18:22`, `18:39`, `19:13` in other runs) | [windows before](halcora-2026.12.30-fix-macos-01-windows-before-clock-1280x800.png) |
+| Lite ISO on BIOS | Live lite ISO from `a44e8ef`: first-run dialog, Windows desktop with clock, `IMAGE_ID=halcora-lite`, `IMAGE_VERSION=2026.12.30`; 3,982-byte syslinux serial log | [01](halcora-2026.12.30-fix-lite-bios-01-first-run.png), [02](halcora-2026.12.30-fix-lite-bios-02-windows-desktop.png), [03](halcora-2026.12.30-fix-lite-bios-03-os-release.png), [serial](halcora-2026.12.30-fix-lite-bios-serial.log) |
+| Full ISO on UEFI, named NVRAM entry | Live full ISO on OVMF: systemd-boot menu; `efibootmgr -v` before install has no Halcora entry; the installer on a 20 GiB disk finishes; `efibootmgr -v` then shows `BootOrder: 0008,0000,...` and `Boot0008* Halcora .../\EFI\Halcora\grubx64.efi`; the installed disk boots alone (SDDM, desktop, `systemctl --failed` → `0 loaded units listed.`) | [01 menu](halcora-2026.12.30-fix-uefi-01-boot-menu.png), [02 before](halcora-2026.12.30-fix-uefi-02-efibootmgr-live-before.png), [03 copying](halcora-2026.12.30-fix-uefi-03-installer-copying.png), [04 done](halcora-2026.12.30-fix-uefi-04-installer-done.png), [05 after](halcora-2026.12.30-fix-uefi-05-efibootmgr-live-after.png), [06 sddm](halcora-2026.12.30-fix-uefi-06-sddm-installed.png), [07 desktop](halcora-2026.12.30-fix-uefi-07-installed-desktop.png), [08 failed](halcora-2026.12.30-fix-uefi-08-installed-failed-zero.png), [serial](halcora-2026.12.30-fix-uefi-serial.log) |
+| NVIDIA and Secure Boot docs | `docs/NVIDIA.md` and `docs/SECURE-BOOT.md`, linked from the README (commit `5c3e509`) | — |
+| Halcora.exe and halcora-migrate | Windows CI run 52800863772 rebuilt the release asset (65,877,912 bytes, SHA-256 `a82fd68a...`); in the live session `halcora-migrate`, `halcora-import` and the desktop entry exist, `--help` works, and `halcora-import` opens a Konsole that prints `No NTFS partition found` | [01 wiring](halcora-2026.12.30-fix-migrate-01-wiring.png), [02 import](halcora-2026.12.30-fix-migrate-02-import-live.png) |
+
+Known limits of this round: the installer-done screenshot has a Kate window
+covering its middle (the second launcher search opened Kate), the Plasma and
+Kvantum shapes are still Fluent's, and the live screen locks after five minutes
+idle (the runs worked around it, the image does not). Real hardware, Secure
+Boot, network, sound, booting from the named entry itself, a lite install on
+BIOS, `Halcora.exe` on Windows and copying from a real NTFS disk are untested.
+
+## Clean install proof: 2026-12-30 rebuild (commit 831c504)
 
 On 2026-12-30 the 2026.12.30 images rebuilt from commit
 `831c5043daf4032bcdc27858aac21aba06d9b77e` were installed in QEMU/KVM and

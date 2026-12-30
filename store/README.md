@@ -44,9 +44,9 @@ which is a content problem, not a code problem.
 
 `featured.json` and `featuredurlrc` exist, and the `Check` workflow verifies
 that the JSON parses and that every entry starts with `appstream://`. The files
-are installed by `halcora-branding` in the rebuilt image, but nobody has loaded
-the listing in Discover yet. The 2026.12.30 image that booted on 2026-12-30
-predated `halcora-branding`, so it had no store listing.
+are installed by `halcora-branding` in the rebuilt images (they are in the
+2026.12.30 builds from `831c504` and `a44e8ef`), but nobody has loaded the
+listing in Discover yet.
 
 The URL is `file:///usr/share/halcora/featured.json`, so no hosting is needed.
 That works only because the file ships with `halcora-branding`; if the list ever

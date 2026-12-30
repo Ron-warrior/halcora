@@ -1,20 +1,21 @@
 # Testing
 
 **For a human, or an agent with a QEMU/KVM VM.** Record what you actually see;
-do not guess. On 2026-12-30 the 2026.12.30 images built from `831c504` were installed in
-QEMU/KVM and rebooted: the full ISO on **BIOS** and on **UEFI/OVMF**, the lite
-ISO on **UEFI/OVMF**. All three reached the installed Plasma 6 Wayland desktop
-with the Windows layout, Halcora wallpaper, Kvantum and HyperOS-light colours
-kept, no live leftovers, and `systemctl --failed` printing `0 loaded units
-listed.` Earlier history: live boots of `86c91e3` fixed Welcome Center,
-wallpaper and locale; `e4c51f7` fixed the `grub>` install bug but left
-`systemd-networkd-wait-online.service` failed; `7ee0d10` added the fresh machine
-ID and networkd masks; `831c504` added the partition wait that fixed the first
-UEFI attempt's `mkfs.fat` race. The report and raw captures are in
-`docs/boot-proof/`. The most useful tests now are: real hardware (UEFI and BIOS,
-Secure Boot off, full or lite), network with a real link, sound, the macOS
-layout, lite on BIOS, install-alongside, Discover, and a named UEFI NVRAM boot
-entry.
+do not guess. Every QEMU boot in the 2026-12-30 fix round used os-kit
+(https://github.com/Ron-warrior/os-kit), `bin/qemu-boot.py`, for the ISO boot,
+the serial log and the PNG screendump. On 2026-12-30 the 2026.12.30 images
+built from `a44e8ef` booted live in QEMU/KVM: the full ISO on **BIOS** and
+**UEFI/OVMF**, the lite ISO on **BIOS**. Both layouts were applied with
+`halcora-layout`, the Plasma style recolour was shown at 1280x800 and
+1920x1080, and the taskbar clock showed at 1280x800. The full ISO installed on
+UEFI/OVMF and created a named `Halcora` NVRAM entry. Earlier, the images built
+from `831c504` installed on BIOS and UEFI/OVMF (full) and UEFI/OVMF (lite) and
+rebooted with `systemctl --failed` printing `0 loaded units listed.` The report
+and raw captures are in `docs/boot-proof/`. The most useful tests now are: real
+hardware (UEFI and BIOS, Secure Boot off, full or lite), network with a real
+link, sound, install-alongside, Discover, `halcora-migrate` on a real NTFS
+disk, `Halcora.exe` on Windows and the packages on an existing Arch Plasma
+desktop.
 
 The point of this document is to get *useful* information from each run rather
 than "it didn't work".
@@ -24,8 +25,9 @@ than "it didn't work".
 ## Before you start
 
 - A machine you can afford to **erase**. The installer is erase-disk only. It
-  has completed three QEMU installs on `831c504` (full on BIOS, full on UEFI,
-  lite on UEFI), all with `systemctl --failed` clean. Do not use the machine
+  has completed four QEMU installs (three on `831c504`: full on BIOS, full on
+  UEFI, lite on UEFI; one on `a44e8ef`: full on UEFI), all with
+  `systemctl --failed` clean. Do not use the machine
   holding your only copy of anything.
 - A USB stick, 4 GB or more.
 - The ISO: https://github.com/Ron-warrior/halcora/releases/tag/prealpha

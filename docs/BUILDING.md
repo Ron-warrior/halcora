@@ -3,10 +3,13 @@
 The shortest path from this repository to a desktop you can look at. Every step
 below runs on a machine; CI runs the package and image builds. The images built
 from `831c504` were installed to blank disks and rebooted in QEMU/KVM: the full
-ISO on BIOS and UEFI/OVMF, the lite ISO on UEFI/OVMF (`docs/boot-proof/README.md`).
-All three installed systems print `systemctl --failed` → `0 loaded units
-listed.` Hardware install/boot, Secure Boot, the macOS layout, lite on BIOS,
-network and sound are untested.
+ISO on BIOS and UEFI/OVMF, the lite ISO on UEFI/OVMF, all with `systemctl
+--failed` → `0 loaded units listed.` The 2026-12-30 fix round (build from
+`a44e8ef`) booted live in QEMU/KVM on BIOS (full and lite) and UEFI/OVMF
+(full), applied both layouts, showed the full Plasma style recolour and the
+clock at 1280x800, installed the full ISO with a named `Halcora` UEFI NVRAM
+entry and booted the installed disk (`docs/boot-proof/README.md`). Hardware
+install/boot, Secure Boot, network and sound are untested.
 
 Read `docs/STATE.md` first if you want to know what is verified. This page is
 purely mechanical.

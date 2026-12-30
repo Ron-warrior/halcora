@@ -80,24 +80,29 @@ can read the repository and nothing else.
     `plasma-apply-lookandfeel --list` shows both ids, and tell me what the
     desktop looks like with each layout applied. That report is worth more than
     the packages themselves: the theme packages have not yet been tried on a
-    real Plasma desktop (the Windows layout was applied in QEMU live boots of
-    the 2026.12.30 images and on the installed systems from 831c504: full on
-    BIOS and UEFI, lite on UEFI; the macOS layout has not been applied on a
-    desktop).
+    real Plasma desktop (in QEMU live boots of the 2026.12.30 image built from
+    a44e8ef both layouts were applied with halcora-layout, and the installed
+    systems from 831c504 kept the Windows layout; neither layout has been tried
+    on an existing Arch Plasma desktop).
 
 ---
 
 ## Picking up the packages
 
     The packages on main are built by CI on every ISO run. On 2026.12.30 the
-    images built from 831c504 were installed and rebooted in QEMU: full on BIOS
-    and UEFI/OVMF, lite on UEFI/OVMF, all keeping the Windows layout, Kvantum
-    and HyperOS-light shell with systemctl --failed printing 0 loaded units
-    listed. (Earlier: 86c91e3 live boots; e4c51f7 fixed the grub> install bug
-    but left systemd-networkd-wait-online failed; 7ee0d10 added the fresh
-    machine ID and networkd masks; 831c504 fixed the first UEFI attempt's
-    partition race.) The macOS layout, lite on BIOS, network, sound, real
-    hardware and Secure Boot are still open. Read docs/STATE.md first.
+    2026.12.30 image built from a44e8ef booted live in QEMU on BIOS and
+    UEFI/OVMF and the lite image on BIOS: both layouts were applied
+    (halcora-layout macos showed the top bar, menu bar, bottom dock and
+    left-side buttons), the Plasma style recolour covers all 120 files, and the
+    taskbar clock shows at 1280x800. The full ISO installed on UEFI/OVMF and
+    left a named Halcora NVRAM entry. The images built from 831c504 were
+    installed and rebooted in QEMU: full on BIOS and UEFI/OVMF, lite on
+    UEFI/OVMF, all with systemctl --failed printing 0 loaded units listed.
+    (Earlier: 86c91e3 live boots; e4c51f7 fixed the grub> install bug but left
+    systemd-networkd-wait-online failed; 7ee0d10 added the fresh machine ID and
+    networkd masks; 831c504 fixed the first UEFI attempt's partition race.)
+    Real hardware, network, sound, Secure Boot, install-alongside, Discover and
+    Windows are still open. Read docs/STATE.md first.
 
     `packages/install-existing-plasma.sh` has never been run on a real Plasma
     desktop. Say which you mean when you say "verified".

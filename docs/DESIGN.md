@@ -49,9 +49,12 @@ plus a dark scheme that is a genuine redesign rather than an inversion. The
 implementation rule is that the palette lives **only** in
 `halcora-theme-hyperos`'s colour schemes and Plasma Style SVGs — nowhere else, so
 the macOS layout can adopt it without touching layout code. The Plasma style
-recolour is partial: on the pinned Fluent-kde tree it remaps the accent in 69 of
-120 `.svgz` files and leaves Breeze base colours in others. Do not describe the
-surface as fully HyperOS-coloured yet.
+recolour now covers all 120 `.svgz` files of the pinned Fluent-kde tree: every
+file differs from upstream, none of the mapped Breeze literals remain, and the
+accent blue is in 85 files. The package build asserts this, and it was checked
+on the 2026-12-30 build from `a44e8ef`. It maps colour literals; it does not
+redraw Fluent's shapes, so expect recoloured Fluent, not a pixel-exact HyperOS
+copy.
 
 ## Component mapping, layout by layout
 

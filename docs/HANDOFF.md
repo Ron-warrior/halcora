@@ -117,14 +117,15 @@ trust it.
 
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
-2. All eleven packages are built in CI on every ISO run. The 2026-12-30 live
-   boots and the installed systems from `831c504` (full on BIOS and UEFI, lite
-   on UEFI) applied the Windows layout in QEMU and showed Kvantum
-   (`widgetStyle=kvantum`), the HalcoraHyperOS Light colour scheme, the Halcora
-   wallpaper and a styled Dolphin window; see `docs/boot-proof/`. The macOS
-   layout and cursor theme have not been tried on a desktop, and the Plasma
-   recolour remains partial. "CI built it" and "one layout looked right" are not
-   "the whole theme is finished".
+2. All eleven packages are built in CI on every ISO run. The 2026-12-30 fix
+   round (build `a44e8ef`) applied both layouts in QEMU live boots: the Windows
+   layout on BIOS and UEFI, the macOS layout (top bar, menu bar, bottom dock,
+   left-side buttons) with `halcora-layout macos`. The Plasma style recolour
+   covers all 120 files of the pinned Fluent-kde tree, and the taskbar clock
+   shows at 1280x800. The cursor theme and a pixel-level audit of the skin have
+   not been done, and the packages have not been tried on an existing Arch
+   Plasma desktop. "CI built it" and "one layout looked right" are not "the
+   whole theme is finished".
 3. Fix exactly the thing it names, rerun, then commit. Do not add a package, and
    do not relax a check, to make a failure go away.
 4. On a Plasma 6 machine, `plasma-apply-lookandfeel --list` should show
@@ -283,10 +284,12 @@ trust it.
 - **`halcora-install`** — our installer (ADR-17), started by `halcora-installer`
   through pkexec in a Konsole window. Erases the disk it is pointed at. It
   partitions, unpacks the squashfs, copies the kernel and the live `~/.config`,
-  builds the initramfs, installs GRUB (BIOS or UEFI `--removable`), removes
-  live leftovers, creates the user, generates a fresh machine ID and masks the
-  networkd units. Proven on `831c504`: full ISO on BIOS and UEFI/OVMF, lite ISO
-  on UEFI/OVMF; real hardware and a named UEFI NVRAM entry are untested.
+  builds the initramfs, installs GRUB (BIOS; on UEFI first a named `Halcora`
+  NVRAM entry and then the `--removable` fallback), removes live leftovers,
+  creates the user, generates a fresh machine ID and masks the networkd units.
+  Proven on `831c504`: full ISO on BIOS and UEFI/OVMF, lite ISO on UEFI/OVMF;
+  on `a44e8ef`: full ISO on UEFI/OVMF with a named `Halcora` entry. Real
+  hardware is untested.
 - **Calamares** — the installer this project used before ADR-17. Gone from
   `iso/`; only inert branding files remain in the `halcora-branding` package.
 - **Global Theme / KFE / Look-and-Feel** — one Plasma package containing panel

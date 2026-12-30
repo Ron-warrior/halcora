@@ -44,32 +44,34 @@ rasterises SVGs with `rsvg-convert` and packs them with `xcursorgen`.
 
 **Status:** all eleven recipes exist on `main` and were built by the ISO workflow
 in CI. All eleven are installed in images built from the current tree,
-including `halcora-branding`. The 2026.12.30 images built from `831c504` booted
-in QEMU/KVM to live Plasma 6 Wayland desktops on 2026-12-30, with branding,
-Kvantum, HyperOS-light colours, Halcora wallpaper after the Windows layout and
-no KDE Welcome Center over the first-run dialog; the full ISO was installed to
-a blank disk and rebooted on BIOS and UEFI/OVMF, and the lite ISO on UEFI/OVMF,
-all with the same layout, wallpaper, Kvantum style and HyperOS-light colours
-and `systemctl --failed` → `0 loaded units listed.` (fresh machine ID, masked
-networkd units); see `docs/boot-proof/README.md`. UEFI boot used the removable
-fallback `EFI/BOOT/BOOTX64.EFI` (no named NVRAM entry). The macOS layout, lite
-on BIOS, network, sound, Secure Boot and real hardware are untested.
+including `halcora-branding`. The 2026.12.30 images from `a44e8ef` booted live
+in QEMU/KVM on BIOS (full and lite) and UEFI/OVMF (full): both layouts applied
+with `halcora-layout`, the Plasma style recolour covers all 120 files and the
+taskbar clock shows at 1280x800. The full ISO installed on UEFI/OVMF, created a
+named `Halcora` NVRAM entry and the installed disk booted alone. The images
+from `831c504` installed and rebooted on BIOS and UEFI/OVMF (full) and
+UEFI/OVMF (lite) with `systemctl --failed` → `0 loaded units listed.` See
+`docs/boot-proof/README.md`. Network, sound, Secure Boot and real hardware are
+untested.
 
 - `halcora-lookandfeel-win` — Windows layout, wrapping `Fluent-kde` (`44794f2`).
   Renamed to `org.halcora.lookandfeel.win` so the switcher names a layout, not
   an author.
 - `halcora-lookandfeel-macos` — macOS layout, wrapping `WhiteSur-kde` (`cf4df59`).
-  Renamed to `org.halcora.lookandfeel.macos`.
+  Renamed to `org.halcora.lookandfeel.macos`. Since `23a69cc` the layout is a
+  Plasma 6 layout script (top bar with kickoff, app menu, tray and clock;
+  bottom floating dock; left-side buttons from `layoutdefaults`), applied with
+  `halcora-layout macos` in the `a44e8ef` live boot.
 - `halcora-layout` — installs `scripts/halcora-layout`; depends on both layouts.
 - `halcora-theme-hyperos` — the palette and the parts of the surface that exist:
   two colour schemes, a recoloured Aurorae decoration, recoloured light and dark
   Kvantum configs with a global `/etc/xdg/Kvantum/kvantum.kvconfig` selecting
-  `HalcoraHyperOS`, and a partial Plasma style recolour. The Plasma style map was
-  checked against the pinned Fluent-kde tree: 79 of 120 `.svgz` files match and
-  the accent changes in 69; the build fails if no accent file matches. Breeze
-  base colours remain and 41 files are untouched. The Kvantum SVG shapes are
-  still Fluent's. The package depends on `kvantum`, which is in both image
-  package lists.
+  `HalcoraHyperOS`, and the Plasma style recolour. Since `8f9317c` the map
+  covers all 120 `.svgz` files of the pinned Fluent-kde tree: every file
+  changes, no mapped Breeze literal remains and the accent blue is in 85 files;
+  the build asserts all three. The map works on colour literals, so the Kvantum
+  SVG shapes are still Fluent's. The package depends on `kvantum`, which is in
+  both image package lists.
 - `halcora-branding` — `os-release`, Calamares branding with a placeholder mark,
   two authored vector wallpapers (also a Plasma wallpaper package) and the
   store's featured listing at `/usr/share/discover/featuredurlrc`. Installed in
@@ -137,12 +139,13 @@ This should stay small. If it grows past a few hundred lines outside
 - **Skin judgement** happens on bare metal, on the target machine. Blur-heavy
   UI in a VM on virtio-gpu misrepresents the design.
 - **Image and installer** are tested in QEMU (`run_archiso -i`, or `mkosi vm`
-  for quick rootfs iteration). The 2026-12-30 live boots and three installs on
-  `831c504` (full on BIOS/syslinux and UEFI/OVMF, lite on UEFI/OVMF) used no
-  NIC and no sound device; each installed disk was rebooted alone. The recipe,
-  screenshots and the failed first UEFI attempt are in `docs/boot-proof/README.md`.
-  macOS layout, lite on BIOS, network, sound, Secure Boot, a named UEFI NVRAM
-  boot entry and real hardware are still untested.
+  for quick rootfs iteration). The 2026-12-30 boots use os-kit
+  (https://github.com/Ron-warrior/os-kit), `bin/qemu-boot.py`, with no NIC and
+  no sound device. The fix round (build `a44e8ef`) booted the full and lite
+  images live (BIOS and UEFI/OVMF), applied both layouts and installed the full
+  ISO on UEFI/OVMF; the installs on `831c504` were rebooted alone. The recipe
+  and screenshots are in `docs/boot-proof/README.md`; network, sound, Secure
+  Boot and real hardware are still untested.
 - **GPU-accelerated paths cannot be tested in the VM.** The i7-10700F has no
   integrated GPU, so passing the RTX 2060 through leaves the host with no
   display. Graphics is native-only.

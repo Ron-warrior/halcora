@@ -12,26 +12,25 @@ If you cannot tell, you have not finished.
 - [ ] QEMU installs and boots done on BIOS and UEFI (full and lite); real
   hardware, network, sound, Secure Boot and several paths still open.
 
-QEMU/KVM rounds on 2026-12-30 are recorded in `docs/boot-proof/`: live boots of
-full and lite (`3657967`, `f3e282a`, `86c91e3`) proved the first-run dialog,
-Halcora wallpaper, Windows layout, branding, Kvantum, HyperOS-light colours and
-`C.UTF-8`; the installed full system on `e4c51f7` fixed the first installer bug
-(`grub>` on `86c91e3`) but left `systemd-networkd-wait-online.service` failed.
-Commit `7ee0d10` added a fresh machine ID and networkd masks in the target;
-`831c504` added a partition wait after `sfdisk`. On the `831c504` images:
-**full on BIOS**, **full on UEFI/OVMF** and **lite on UEFI/OVMF** each installed
-to a blank 20 GiB disk, rebooted alone through GRUB and SDDM to the installed
-Plasma desktop with the Windows layout, wallpaper, Kvantum and HyperOS-light
-colours kept and no live leftovers, and each printed **`systemctl --failed` →
-`0 loaded units listed.`** (`failed count: 0`, `preset lines: 0`, fresh 32-hex
-machine-id, three networkd units masked). The first UEFI attempt on `7ee0d10`
-failed at `mkfs.fat` because `lsblk` ran before udev showed the new partitions;
-`831c504` fixed it and UEFI passed. UEFI boot uses the removable fallback
-`EFI/BOOT/BOOTX64.EFI`; `efibootmgr` shows no named "Halcora" NVRAM entry.
-Still untested: real hardware, Secure Boot, network with a real link, sound, the
-macOS layout, lite on BIOS, install-alongside, `copytoram`, Discover listing,
-wallpaper picker, `Halcora.exe`, `halcora-migrate`, `install-existing-plasma.sh`
-and named UEFI NVRAM boot.
+QEMU/KVM rounds on 2026-12-30 are recorded in `docs/boot-proof/` (boots via
+os-kit `bin/qemu-boot.py`). The fix round on **`a44e8ef`**: live full ISO on
+BIOS and UEFI/OVMF and lite ISO on BIOS; the Windows taskbar clock shows at
+1280x800; `halcora-layout macos` applies the macOS layout (top bar with app
+menu, bottom dock, red/yellow/green buttons on the left); the Plasma style
+recolour covers all 120 files and was seen at 1280x800 and 1920x1080; the full
+ISO installed on UEFI/OVMF, `efibootmgr -v` then shows a named `Boot0008*
+Halcora` entry, and the installed disk boots alone through SDDM to the desktop
+with **`systemctl --failed` → `0 loaded units listed.`** Earlier: the installed
+systems on `831c504` (full on BIOS, full on UEFI/OVMF, lite on UEFI/OVMF) all
+rebooted cleanly (`0 loaded units listed.`); earlier live boots on `3657967`,
+`f3e282a`, `86c91e3` proved the first-run dialog, wallpaper, Windows layout,
+branding, Kvantum and `C.UTF-8`; `e4c51f7` fixed the `grub>` install bug and
+`7ee0d10` added the machine ID and networkd masks; `831c504` fixed the UEFI
+partition race. Still untested: real hardware, Secure Boot, network with a real
+link, sound, install-alongside, `copytoram`, Discover listing, wallpaper
+picker, `Halcora.exe` on Windows, `halcora-migrate` from a real NTFS disk,
+`install-existing-plasma.sh`, the macOS layout on real hardware, lite install
+on BIOS, and booting from the named NVRAM entry itself.
 
 Give the human `docs/TESTING.md` and wait. On Windows, the easiest route is
 `Halcora.exe` (or `Halcora-VM.ps1` if it will not start), described in
@@ -49,10 +48,11 @@ full or lite) and the untested paths above.
 
 - [x] `.github/workflows/check.yml` passes on `main`.
 
-Green on the latest code commit, `831c504` (run 52719010423, 2026-12-30). The
-ISO run on the same commit is 52719010366 (success; release body starts `Built
-from 831c5043daf4032bcdc27858aac21aba06d9b77e.`). The 831c504 proof commit is
-docs-only and does not change the checked paths.
+Green on the latest code commit, `a44e8ef` (Check run 52801478044, 2026-12-30).
+The ISO run on the same commit is 52801478216 (success; release body starts
+`Built from a44e8ef73d6cf2eb7f3ec28b4ff906ab48aceb5b.`), the Windows app run
+52800863772 (success) and Pages run 52801476793 (success). The proof commit
+after `a44e8ef` is docs-only and does not change the checked paths.
 Run it, read it, fix what it names. It checks what this project's CI has actually
 broken before: package names that do not exist, shell scripts that do not parse,
 JSON or SVG that does not load, a package the image names that does not exist,
@@ -78,13 +78,17 @@ commit.
   `lsblk` ran before udev showed the new partitions. Fixed in `831c504`
   (`udevadm settle` + retry `lsblk -lnpo PATH,PARTN`), proved on UEFI full and
   UEFI lite.
+- [x] Fourth round (`a44e8ef`): named UEFI NVRAM entry (`grub-install
+  --bootloader-id=Halcora` before the `--removable` fallback), proved with
+  `efibootmgr -v` in the live system after install; the taskbar clock at
+  1280x800; the macOS layout applied with `halcora-layout macos`; the Plasma
+  style recolour covering all 120 files.
 
 Read the latest report. Fix **one** problem: the first one, the earliest in the
 boot sequence. Do not fix three at once; if the second fix is wrong you will not
-know which change caused what. The next boot-level hardening item is the missing
-**named UEFI NVRAM boot entry** (`grub-install --removable` only writes the
-fallback `/boot/efi/EFI/BOOT/BOOTX64.EFI`; see `docs/STATE.md` and the
-failure-to-action table in `docs/HANDOFF.md`), not another reported dialog bug.
+know which change caused what. The next boot-level hardening item is the **live
+screen lock** (the live session locks after five minutes idle and has no
+password; see `docs/STATE.md`), not another reported dialog bug.
 
 Consult the failure-to-action table in `docs/HANDOFF.md` first.
 
@@ -95,9 +99,10 @@ re-test the same thing.
 
 ## TASK-4 — AGENT: verify the two layout packages
 
-- [ ] PKGBUILDs built in CI; Windows layout applied with the Halcora wallpaper
+- [x] PKGBUILDs built in CI; Windows layout applied with the Halcora wallpaper
   on live and installed full systems (BIOS and UEFI) and lite UEFI; macOS layout
-  untested. Merged to `main` in `8767d41`.
+  applied with `halcora-layout macos` in the `a44e8ef` live boot (top bar, menu
+  bar, bottom dock, left-side buttons). Merged to `main` in `8767d41`.
 
 Write the PKGBUILDs that `packages/README.md` describes:
 
@@ -114,8 +119,9 @@ its flags.
 `org.halcora.lookandfeel.win` and `.macos`, and each layout looks right when
 applied. The build happens in CI on every ISO run. The Windows layout applied
 in live boots and in the installed full (BIOS/UEFI) and lite (UEFI) systems on
-`831c504`, with the Halcora wallpaper. The macOS layout and post-fix macOS
-package have not been tried on a desktop.
+`831c504`, with the Halcora wallpaper. The macOS layout applied in QEMU live
+boots on `a44e8ef`; neither layout has been tried on an existing Arch Plasma
+desktop.
 
 **Built since:** icon themes, cursors, defaults, first-run, migrate, layout,
 branding and the first-run dialog all exist as packages, and the ISO workflow
@@ -148,10 +154,10 @@ user and a clean `systemctl --failed`. Done on BIOS and UEFI/OVMF.
 
 ## TASK-6 — the HyperOS theme
 
-- [ ] Palette, decoration, Kvantum theme and partial Plasma style recolour
-  written and verified against the pinned tree; visual confirmation on live and
-  installed `831c504` Windows layouts, but the recolour is still partial and the
-  macOS layout is untested.
+- [x] Palette, decoration, Kvantum theme and Plasma style recolour written and
+  verified against the pinned tree; visual confirmation on live and installed
+  `831c504` Windows layouts and on the `a44e8ef` live Windows (1280x800,
+  1920x1080) and macOS layouts. The shapes are still Fluent's.
 
 The only authored design work. Fork Fluent-kde's geometry, recolour to the
 HyperOS palette, Inter as the UI face. `docs/DESIGN.md` has the rules and
@@ -160,21 +166,20 @@ HyperOS palette, Inter as the UI face. `docs/DESIGN.md` has the rules and
 **Done so far:** the palette, the window decoration, recoloured light and dark
 Kvantum configs/SVGs, a global `/etc/xdg/Kvantum/kvantum.kvconfig` selecting
 `HalcoraHyperOS`, `kvantum` added to both package lists and as a dependency,
-and a Plasma style recolour. Running the exact `package()` logic against pinned
-Fluent-kde (`44794f2`) matched 79 of 120 `.svgz` files and changed the accent in
-69 (`#3daee9 -> #3482FF`); the old map touched only 14 files and left Breeze's
-accent in 69. The build fails if the accent matches zero files; it skips the
-style with a note only if no mapped literal matches at all. The `831c504` full
-(BIOS and UEFI) and lite (UEFI) installed systems show the HyperOS-light Windows
-shell and Halcora wallpaper; the config screenshots show `widgetStyle=kvantum`,
-`ColorScheme=HalcoraHyperOSLight` and plasmarc `HalcoraHyperOS`, and Dolphin
-opens as a styled Qt window. This is visual confirmation of the Windows layout,
-not a pixel-level audit.
+and the Plasma style recolour. Running the exact `package()` logic against
+pinned Fluent-kde (`44794f2`) changes all 120 `.svgz` files, leaves no mapped
+Breeze literal and puts the accent blue in 85 files; the package build fails if
+the file count, the changed count, a leftover mapped literal or the accent does
+not match. The `831c504` full (BIOS and UEFI) and lite (UEFI) installed systems
+show the HyperOS-light Windows shell and Halcora wallpaper; the config
+screenshots show `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight` and
+plasmarc `HalcoraHyperOS`, and Dolphin opens as a styled Qt window. The
+`a44e8ef` live boot shows the recoloured Windows layout at 1280x800 and
+1920x1080 and the macOS layout.
 
-**Still open:** the macOS layout, and the Breeze base colours (`#ffffff`,
-`#31363b`, `#666666`, `#eff0f1`, `#fcfcfc`) and 41 untouched `.svgz` files that
-make this a partial recolour. Kvantum's SVG shapes are still Fluent's. The
-store listing has not been opened in Discover.
+**Still open:** the shapes. Kvantum's and the Plasma style's SVG shapes are
+still Fluent's; a pixel-level audit has not been done. The store listing has
+not been opened in Discover.
 
 **Read this before touching the recolour.** Fluent-kde's Plasma style is not
 plain SVG: the files under `plasma/desktoptheme/Fluent/` (note: `Fluent`, not
@@ -190,7 +195,8 @@ like HyperOS. That is expected. Do not stall the queue waiting for beauty.
 ## TASK-7 — NVIDIA, and the parts of first run that remain
 
 - [ ] Boot entry and first-run question done and verified (full and lite
-  `86c91e3`; installed `831c504`); `chwd` not started.
+  `86c91e3`; installed `831c504`; both layouts applied in `a44e8ef` live
+  boots); `chwd` not started.
 
 `chwd` at install time, and the proprietary driver itself. The other two pieces
 exist:
@@ -205,8 +211,11 @@ exist:
 **Still missing:** `chwd` in the installer, and any evidence that the proprietary
 driver loads on the RTX 2060. `docs/DECISIONS.md` ADR-8 and ADR-16. The
 first-run dialog appeared directly on first live login in the `831c504` full
-(BIOS/UEFI) and lite (UEFI) runs, with KDE's Welcome Center no longer covering
-it; the macOS choice itself remains untested.
+(BIOS/UEFI) and lite (UEFI) runs and in the `a44e8ef` full (BIOS, UEFI/OVMF)
+and lite (BIOS) runs, with KDE's Welcome Center no longer covering it; Windows
+was chosen there and the macOS layout was applied afterwards with
+`halcora-layout macos`. The macOS button in the first-run dialog itself has not
+been clicked.
 
 ---
 

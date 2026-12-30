@@ -18,11 +18,15 @@ in QEMU/KVM on **BIOS** (syslinux) and on **UEFI/OVMF** (systemd-boot menu with
 the NVIDIA entry) to the live Plasma 6 Wayland desktop in about 100–130 seconds.
 SDDM autologin, the `live` account, the first-run question with no Welcome
 Center over it, and the Windows layout with the Halcora wallpaper were
-observed; see `docs/boot-proof/README.md`. The exit criterion is not met: real
-hardware, network with a real link, sound and Secure Boot are still untested.
+observed. The fix round (build `a44e8ef`) booted live on BIOS (full and lite)
+and UEFI/OVMF (full), applied the macOS layout, showed the 120-file Plasma style
+recolour at 1280x800 and 1920x1080 and the clock at 1280x800; see
+`docs/boot-proof/README.md`. The exit criterion is not met: real hardware,
+network with a real link, sound and Secure Boot are still untested.
 
 **Remaining risks:** network behavior with a real link, sound, firmware that
-requires a named UEFI NVRAM boot entry, and real hardware.
+only boots a named UEFI NVRAM boot entry (the entry is now created; booting
+through it on firmware is untested), and real hardware.
 
 ## Phase 1 — The installer works
 
@@ -48,13 +52,17 @@ new partitions. `831c504` added `udevadm settle` and a retry `lsblk` loop. On
 layout, Halcora wallpaper, Kvantum style and HyperOS-light colours, removed
 the live account/autologin/polkit rule/sysusers file, and printed `systemctl
 --failed` → `0 loaded units listed.` with a fresh machine ID and masked
-networkd units. The exit criterion is met for QEMU on BIOS and UEFI/OVMF (full
-and lite, no NIC, no sound); real hardware, Secure Boot, a named UEFI NVRAM
-entry, lite on BIOS and an install with an existing Windows disk are still open.
+networkd units. On `a44e8ef` the full ISO installed on UEFI/OVMF, added the
+named `Halcora` NVRAM entry (`grub-install --bootloader-id=Halcora` before the
+`--removable` fallback) and the installed disk booted alone with `systemctl
+--failed` → `0 loaded units listed.` The exit criterion is met for QEMU on BIOS
+and UEFI/OVMF (full and lite, no NIC, no sound); real hardware, Secure Boot,
+booting from the named entry itself, lite on BIOS and an install with an
+existing Windows disk are still open.
 
 **Risks:** `unsquashfs` from `/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs`,
 the 512 MiB ESP and ext4 partitioning, `genfstab`, GRUB installation on UEFI
-(`--removable` fallback only), and the first-boot systemd preset are the parts
+(named entry plus `--removable` fallback), and the first-boot systemd preset are the parts
 that either work or produce an unbootable or degraded system; the last two are
 the newest fixes and need real-hardware coverage.
 
@@ -76,18 +84,22 @@ tree, including `halcora-branding` (wallpapers, `os-release`, store listing and
 placeholder artwork). The 2026.12.30 images built from `831c504` booted live and
 were installed in QEMU on 2026-12-30 (full on BIOS and UEFI, lite on UEFI) and
 kept the Windows layout with the Halcora wallpaper, Kvantum widget style and
-HalcoraHyperOS light shell; see `docs/boot-proof/README.md`. The theme package pulls in `kvantum`, installs and
-selects HalcoraHyperOS light and dark Kvantum themes, and carries a partial
-Plasma style recolour verified against the pinned Fluent-kde tree (79 of 120
-files, accent in 69). The macOS layout, the cursor theme and a full pixel-level
-visual check are still untested.
+HalcoraHyperOS light shell; see `docs/boot-proof/README.md`. The theme package
+pulls in `kvantum`, installs and selects HalcoraHyperOS light and dark Kvantum
+themes, and carries the Plasma style recolour verified against the pinned
+Fluent-kde tree (all 120 `.svgz` files changed, no mapped Breeze literals, accent
+in 85). On `a44e8ef` both layouts were applied in the live QEMU session: the
+Windows layout at 1280x800 and 1920x1080 (clock showing) and `halcora-layout
+macos` (top bar, app menu, bottom dock, left-side buttons). The shapes are still
+Fluent's, and a full pixel-level visual check and the cursor theme are still
+untested.
 
 **Exit criterion:** `halcora-layout win` and `halcora-layout macos` both produce
 the intended desktop on a freshly installed system, with no manual steps, and
-the HyperOS skin is doing the work in both. The Windows layout has been applied
-in the live QEMU sessions and on the installed systems from `831c504` (full
-BIOS and UEFI, lite UEFI); the macOS layout and a full pixel-level visual check
-have not been done.
+the HyperOS skin is doing the work in both. Both layouts have been applied in
+the live QEMU session (`a44e8ef`); the Windows layout also on the installed
+systems from `831c504` (full BIOS and UEFI, lite UEFI); the macOS layout on an
+installed system and a full pixel-level visual check have not been done.
 
 **Risks:** the HyperOS theme will look like recoloured Fluent long before it
 looks like HyperOS. Expected; do not stall the phase waiting for beauty.
@@ -100,7 +112,9 @@ layout — and offers the MiSans download already exists.
 
 The first-run dialog and its MiSans offer appeared and ran in the 2026-12-30
 QEMU boots of both full and lite from `86c91e3`, with KDE's Welcome Center
-pre-seeded off so it did not cover the dialog.
+pre-seeded off so it did not cover the dialog; it appeared again on `a44e8ef`
+(full on BIOS and UEFI/OVMF, lite on BIOS). The NVIDIA boot entry exists; the
+proprietary driver and `chwd` do not (`docs/NVIDIA.md`).
 
 **Exit criterion:** a machine with an RTX 2060 installs, reboots with the
 proprietary driver and working suspend, and the user answered at most two
@@ -111,8 +125,9 @@ questions.
 `halcora-migrate`: read-only NTFS mount, copy from a fixed list lifted from
 migratepc, browser import delegated to the browsers, and a refusal path for dirty
 volumes that reads as help rather than an error. The script exists and is in the
-image; it has never run and has no installer integration. Test it from a
-terminal first. Then the unglamorous pile: install-alongside partitioning,
+image, is wired to the app menu through `halcora-import.desktop`, and was
+started in the 2026-12-30 live session (`a44e8ef`), where it reported
+`No NTFS partition found`; copying from a real NTFS disk is still untested. Then the unglamorous pile: install-alongside partitioning,
 printing, Bluetooth, store curation, and the small hardware things that decide
 whether anyone keeps it installed.
 

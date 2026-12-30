@@ -14,28 +14,31 @@ Windows.
 · **[Report an issue](https://github.com/Ron-warrior/halcora/issues/new/choose)**
 · **[Contributing](CONTRIBUTING.md)**
 
-> **Status: prealpha. The 2026.12.30 images install and reboot on BIOS and UEFI/OVMF.**
-> On 2026-12-30 the full ISO built from `831c504` was installed to a blank disk
-> and rebooted on **BIOS** and on **UEFI/OVMF**, and the lite ISO was installed
-> and rebooted on **UEFI/OVMF**, in QEMU/KVM. All three installed systems
-> reached the installed Plasma 6 Wayland desktop with the Windows layout, the
-> Halcora wallpaper, Kvantum widgets and HyperOS-light colours kept, no live
-> leftovers, and **`systemctl --failed` → `0 loaded units listed.`** (the
-> `systemd-networkd-wait-online` failure from the earlier `e4c51f7` install is
-> fixed: the installer generates a fresh machine ID and masks the networkd
-> units in the target). UEFI boot uses the removable fallback
-> `EFI/BOOT/BOOTX64.EFI`; no named UEFI NVRAM entry is created. Real hardware,
-> Secure Boot, network with a real link, sound, the macOS layout and lite on
-> BIOS are untested. Real captures and the full report are in
-> [docs/boot-proof/](docs/boot-proof/README.md).
+> **Status: prealpha. The 2026.12.30 images boot, install and reboot in QEMU/KVM on BIOS and UEFI/OVMF.**
+> On 2026-12-30 the images built from `a44e8ef` were booted live in QEMU/KVM
+> (full on **BIOS** and **UEFI/OVMF**, lite on **BIOS**): the Windows taskbar
+> clock shows text at 1280x800, `halcora-layout macos` applies a top bar with
+> app menu, a bottom dock and left-side window buttons, and the Plasma style
+> recolour covers all 120 files (seen at 1280x800 and 1920x1080). The full ISO
+> installed to a blank disk on **UEFI/OVMF**, `efibootmgr` shows a named
+> **Halcora** NVRAM entry, and the installed disk boots alone. Earlier, the
+> images built from `831c504` were installed to blank disks and rebooted on
+> **BIOS** and **UEFI/OVMF** (full) and **UEFI/OVMF** (lite), reaching the
+> installed Plasma 6 Wayland desktop with the Windows layout, Halcora
+> wallpaper, Kvantum widgets and HyperOS-light colours kept, no live leftovers,
+> and `systemctl --failed` → `0 loaded units listed.` Real hardware, Secure
+> Boot, network with a real link, sound, `Halcora.exe` on Windows and
+> `halcora-migrate` on a real NTFS disk are untested. Real captures and the
+> full reports are in [docs/boot-proof/](docs/boot-proof/README.md).
 
-![Installed Halcora desktop after the Windows layout was kept, 2026-12-30](docs/boot-proof/halcora-2026.12.30-proof-uefi-16-installed-desktop.png)
+![The macOS layout applied in the live session, 2026-12-30](docs/boot-proof/halcora-2026.12.30-fix-macos-03-dolphin-buttons-menu.png)
 
-*Installed 2026.12.30 full image from `831c504` on UEFI/OVMF, right after
-logging in to the installed system: the Windows-style taskbar and Halcora
-wallpaper chosen in the live session are already in place, with no first-run
-dialog. The live first-run, installer and installed-system captures are in
-`docs/boot-proof/`.*
+*Live 2026.12.30 full image from `a44e8ef` on BIOS, after
+`halcora-layout macos`: the top bar with the app menu, red/yellow/green
+buttons on the left of Dolphin, and the dock at the bottom. The before
+capture, the Windows taskbar clock at 1280x800, the recoloured theme at
+1280x800 and 1920x1080, the UEFI install with its named NVRAM entry and the
+lite BIOS boot are in `docs/boot-proof/`.*
 
 ---
 
@@ -45,23 +48,28 @@ Halcora keeps the habits you already have from Windows and skins them with a
 HyperOS-style surface:
 
 - **Windows layout by default** — taskbar, Start-style launcher, tray, window
-  snapping, double-click, window buttons on the right. It applied in the
-  2026-12-30 QEMU live boots and in the installed systems from `831c504` (full
-  on BIOS and UEFI, lite on UEFI).
-- **macOS layout one command away** — menu bar, dock, window buttons on the
-  left, applied with `halcora-layout macos`. Built, not yet applied on a
-  desktop.
+  snapping, double-click, window buttons on the right, and a taskbar clock
+  with time and date. It applied in the 2026-12-30 QEMU live boots and in the
+  installed systems from `831c504` (full on BIOS and UEFI, lite on UEFI); on
+  the `a44e8ef` build the clock shows at 1280x800.
+- **macOS layout one command away** — top bar with the app menu and clock, a
+  bottom dock, window buttons on the left, applied with `halcora-layout macos`.
+  Applied in the 2026-12-30 QEMU live boot of `a44e8ef`.
 - **One HyperOS surface over both** — light and dark colour schemes, an Aurorae
   window decoration, a Kvantum theme with the light and dark configs recoloured,
-  a partial Plasma style recolour, icons, cursors, and one accent blue. The
-  HyperOS-light shell and Kvantum style were seen on the Windows layout in the
-  2026-12-30 QEMU live and installed boots.
+  a Plasma style recolour covering all 120 files of the pinned Fluent-kde tree,
+  icons, cursors, and one accent blue. Seen on the Windows layout at 1280x800
+  and 1920x1080 and with the macOS layout in the 2026-12-30 QEMU live boots.
+  The shapes are still Fluent's; only the colours are HyperOS.
 - **One question at first login** — Windows or macOS? That is the whole wizard.
   It showed directly on first login in the 2026-12-30 QEMU boots of both tiers
   and on the installed `831c504` systems.
 - **A read-only Windows file importer** — `halcora-migrate` copies Documents,
   Desktop, Downloads, Pictures, Music and Videos from a Windows profile and
-  never writes to the Windows disk. Command line only; never run yet.
+  never writes to the Windows disk. It has a desktop entry, **Import Files
+  from Windows** (`halcora-import`). It was started in the 2026-12-30 live
+  session, where it reported `No NTFS partition found`; copying from a real
+  NTFS disk is untested.
 - **Halcora identity** — `/etc/os-release`, two vector wallpapers and a Discover
   featured listing, installed by `halcora-branding`. `/etc/os-release` and the
   Halcora wallpaper were verified in the 2026-12-30 QEMU live and installed
@@ -87,13 +95,13 @@ carries two images, `Halcora.exe` for Windows, and `SHA256SUMS`:
 | `halcora-lite-2026.12.30-x86_64.iso` | A budget laptop: 4 GB RAM, 2 cores, integrated graphics | 1.44 GiB (1.55 GB) |
 
 The `prealpha` tag is a moving pre-release: each build replaces the images
-under the same tag. The current 2026.12.30 pair was built from `831c504`: the
-full image was installed to a blank disk and rebooted on **BIOS** and on
-**UEFI/OVMF** in QEMU/KVM on 2026-12-30, and the lite image was installed and
-rebooted on **UEFI/OVMF**. `docs/boot-proof/` names the exact asset names,
-sizes and SHA-256 hashes. Check the release body for the commit it was built
-from and use the newest date; the release body was written at build time and
-still says UEFI is untested, which the boot-proof report supersedes.
+under the same tag. The current 2026.12.30 pair was built from `a44e8ef` and
+booted live in QEMU/KVM on **BIOS** (full and lite) and **UEFI/OVMF** (full);
+the full image was installed to a blank disk on **UEFI/OVMF** with a named
+Halcora NVRAM entry. Earlier builds from `831c504` were installed and rebooted
+on **BIOS** and **UEFI/OVMF** (full) and **UEFI/OVMF** (lite).
+`docs/boot-proof/` names the exact asset names, sizes and SHA-256 hashes.
+Check the release body for the commit it was built from.
 
 The full image carries Plasma, KDE applications (Dolphin, Kate, Ark, Gwenview,
 Okular, KCalc, Konsole), Discover with Flatpak, Firefox, printing and Bluetooth.
@@ -106,9 +114,9 @@ to a USB stick (Rufus in **DD mode**).
 
 **Never install this on a machine you care about.** The installer erases the
 whole disk you name, after you type its name to confirm. It is erase-disk only,
-with no install-alongside path. Three QEMU installs (full on BIOS, full on
-UEFI/OVMF, lite on UEFI/OVMF) are recorded in `docs/boot-proof/`; there is no
-hardware install yet.
+with no install-alongside path. Four QEMU installs are recorded in
+`docs/boot-proof/` (on `831c504`: full on BIOS, full on UEFI/OVMF, lite on
+UEFI/OVMF; on `a44e8ef`: full on UEFI/OVMF); there is no hardware install yet.
 
 ### Run it on Windows
 
@@ -144,16 +152,17 @@ Then pick your old Global Theme again. `kvantum` can be removed too if nothing
 else uses it.
 
 **Honest limit:** CI builds these packages from this repository on every ISO
-build, and the 2026-12-30 QEMU live boots and the installed systems from
-`831c504` (full on BIOS and UEFI, lite on UEFI) confirmed the Windows layout,
-the Halcora wallpaper, `widgetStyle=kvantum` and the HalcoraHyperOS colour
-scheme and Plasma style on that layout. The packages have not been tried on a
-real Plasma desktop, the macOS layout is unseen, and the Plasma style recolour
-is still partial. Also, `install-existing-plasma.sh` does not install
-`halcora-branding`, so `/usr/share/wallpapers/Halcora/...` is absent there and
-`halcora-layout` leaves the current wallpaper alone instead of failing. If
-something fails, the error says where; an issue with that message is a real
-contribution.
+build, and the 2026-12-30 QEMU live boots (build `a44e8ef`) confirmed the
+Windows layout with its clock at 1280x800, the macOS layout applied with
+`halcora-layout macos`, the Halcora wallpaper and the recoloured Plasma style
+at 1280x800 and 1920x1080; the installed systems from `831c504` confirmed the
+Windows layout, `widgetStyle=kvantum` and the HalcoraHyperOS colour scheme.
+The packages have not been tried on an existing Arch Plasma desktop, and the
+macOS layout is proved only in the QEMU live session. Also,
+`install-existing-plasma.sh` does not install `halcora-branding`, so
+`/usr/share/wallpapers/Halcora/...` is absent there and `halcora-layout`
+leaves the current wallpaper alone instead of failing. If something fails, the
+error says where; an issue with that message is a real contribution.
 
 ### NVIDIA graphics and Secure Boot
 
@@ -171,6 +180,35 @@ contribution.
 
 **Observed on 2026-12-30 (QEMU/KVM, BIOS/syslinux and UEFI/OVMF):**
 
+- **Fix round (`a44e8ef`, all boots via os-kit `bin/qemu-boot.py`):** the
+  released assets matched `SHA256SUMS`.
+  - **macOS layout:** in the live full ISO on BIOS, after the Windows first-run
+    answers, `kreadconfig6` showed `LookAndFeelPackage=org.halcora.lookandfeel.macos`
+    and the taskbar clock read `18:02` / `30 12 2026` at 1280x800.
+    `halcora-layout macos` then gave a top bar (kickoff, Global Menu app menu,
+    tray, clock), no bottom taskbar, a bottom-centre floating dock, and
+    red/yellow/green buttons at the top left of Dolphin and Konsole;
+    `ButtonsOnLeft=XIA`.
+  - **Plasma style recolour:** the package build changes all 120 `.svgz` files
+    of the pinned Fluent-kde tree, removes every mapped Breeze literal and puts
+    the accent blue in 85 files; the live Windows layout at 1280x800 and (after
+    `kscreen-doctor output.Virtual-1.mode.1920x1080@60`) at 1920x1080 shows the
+    recoloured shell, launcher icons and tray. Shapes remain Fluent's.
+  - **Lite ISO on BIOS:** the released lite image booted with the SeaBIOS
+    syslinux menu, reached the live desktop (Windows chosen) and reported
+    `IMAGE_ID=halcora-lite`, `IMAGE_VERSION=2026.12.30`.
+  - **Full ISO on UEFI/OVMF and named NVRAM entry:** the systemd-boot menu
+    (default, NVIDIA, speech, NVIDIA speech, firmware interface; countdown)
+    appeared; before install `efibootmgr -v` showed no Halcora entry. The
+    installer wrote the disk and printed `Halcora is installed on /dev/vda.`;
+    `efibootmgr -v` in the same live system then showed `BootOrder` starting
+    with the new entry and `Boot0008* Halcora HD(1,GPT,...)/File(\EFI\Halcora\grubx64.efi)`.
+    The installed disk booted alone with fresh OVMF vars to the installed
+    desktop and `systemctl --failed` printed `0 loaded units listed.`
+  - **Importer:** `/usr/bin/halcora-migrate`, `/usr/bin/halcora-import` and
+    `/usr/share/applications/halcora-import.desktop` exist; `halcora-migrate
+    --help` prints usage, and `halcora-import` in the live session opened a
+    Konsole that printed `No NTFS partition found` (polkit allowed it).
 - **Live (`86c91e3` on BIOS; `831c504` on BIOS, UEFI/OVMF and lite UEFI):** the
   SeaBIOS syslinux menu and the OVMF systemd-boot menu (default entry plus the
   **(NVIDIA)** entry, 15 s countdown) appeared and auto-booted the default
@@ -209,8 +247,9 @@ contribution.
   `network video storage audio wheel`; `sudo` works; the `live` account, live
   sysusers file, polkit rule and SDDM autologin are gone;
   `/etc/sddm.conf.d/10-halcora.conf` sets only `NumLock=on` and `Theme
-  Current=breeze`. On UEFI, `efibootmgr` shows no named "Halcora" entry:
-  `grub-install --removable` uses the fallback path OVMF boots.
+  Current=breeze`. Those `831c504` installs ran `grub-install --removable`
+  only and had no named "Halcora" entry; the `a44e8ef` installer adds one
+  before the fallback (see the fix round above).
 - **History (2026-12-30, earlier builds):** live boots on `3657967` (first-run
   dialog, MiSans, Windows layout, no branding/Kvantum yet, Welcome Center
   covered the dialog), `f3e282a` (branding/Kvantum present, stock KDE flower
@@ -234,7 +273,9 @@ contribution.
 - CI builds all eleven Halcora packages and both live images (`full` and
   `lite`). The images built from `831c504` install all eleven, including
   `halcora-branding` (`/etc/os-release`, wallpapers and the Discover listing)
-  and `kvantum` in both tiers.
+  and `kvantum` in both tiers. The images from `a44e8ef` add the macOS Plasma 6
+  layout, the clock fix, the 120-file Plasma style map, the named UEFI entry
+  and the importer entry.
 - Both layouts rewrite only the desktop-theme `name=` key under
   `[plasmarc][Theme]` with `scripts/rewrite-lookandfeel-defaults`. A fixture
   test in `Check` proves that decoy `name=` lines in other groups are untouched
@@ -244,6 +285,17 @@ contribution.
   Halcora wallpaper; `halcora-layout` also applies that wallpaper with
   `plasma-apply-wallpaperimage` after either layout. `Check` exercises the
   helper against a fixture and a failure case.
+- The Windows layout's Fluent theme is rewritten to the Plasma 6 plasmoids
+  `org.kde.plasma.digitalclock` and `org.kde.plasma.showdesktop` (upstream's
+  Plasma 5 `splitdigitalclock` and `win7showdesktop` do not load on Plasma 6,
+  which is why the taskbar clock was empty). `Check` guards the rewrite.
+- The macOS layout ships a Plasma 6 layout script (`halcora-macos-layout.js`),
+  a `layoutdefaults` file with `ButtonsOnLeft=XIA` and an empty
+  `ButtonsOnRight` (Plasma 6.8 reads titlebar buttons from there), every
+  WhiteSur-dark aurorae variant, and a `halcora-layout` rewrite that writes
+  `ButtonsOnLeft` with `kwriteconfig6` for both layouts. `Check` guards the
+  Plasma 6 widget names in both layouts and `ButtonsOnLeft=XIA` in the macOS
+  defaults and the switcher.
 - KDE Welcome Center is pre-seeded off with `plasma-welcomerc` in the live
   account and `/etc/skel` (`LastSeenVersion=6.8.4`, `ShowUpdatePage=false`,
   `LiveEnvironment=false`); `Check` guards those values and the first-run
@@ -251,31 +303,48 @@ contribution.
   available in the image.
 - The Kvantum theme ships recoloured light and dark configs and SVGs, plus
   `/etc/xdg/Kvantum/kvantum.kvconfig`, which selects `HalcoraHyperOS`.
-- The Plasma style recolour was checked against the pinned Fluent-kde tree, not
-  a CI build log: 79 of 120 `.svgz` files match the map and the accent changes
-  in 69 files. It is a **partial** recolour: 41 files are untouched and Breeze
-  base colours remain. The build fails if the accent matches zero files.
+- The Plasma style recolour was checked against the pinned Fluent-kde tree and
+  by the package build: all 120 `.svgz` files change, none of the mapped Breeze
+  literals remain and the accent blue is in 85 files. The build fails if the
+  file count, the changed count, a leftover mapped literal or the accent does
+  not match. The map works on colour literals; the shapes are still Fluent's.
+- `halcora-migrate` is wired to the app menu (`halcora-import.desktop`,
+  **Import Files from Windows**), the live polkit rule permits
+  `/usr/bin/halcora-migrate`, and the script checks the NTFS dirty flag and
+  lists partitions with `lsblk -prno`.
 - The **Check** workflow validates package names, shell and PKGBUILD syntax,
-  colour schemes, SVG and JSON files, the palette rule, the image's package
-  list, the `name=` rewrite and Kvantum selection.
-- `Halcora.exe` compiles and its sizing logic is self-tested in CI on Windows.
+  colour schemes, SVG and JSON files, the palette rule (no stray colour
+  literals outside the theme and branding packages), the image's package list, the `name=`
+  rewrite, Kvantum selection, the Windows layout clock rewrite and the macOS
+  layout files.
+- `Halcora.exe` compiles, its sizing logic is self-tested in CI on Windows, and
+  the fallback `Halcora-VM.ps1` is checked for syntax and its `-ShowCommand`
+  output. The 2026-12-30 asset is 65,877,912 bytes, SHA-256
+  `a82fd68a65353527762ea49677f24f787bfd54a2f68d54793b0c82956952d8c4`.
 - The project site's self-checks run on every page load.
 
 **Never yet done (not "probably fine"):**
 
 - Installing or booting on real hardware, with Secure Boot on or off, or with
-  network and sound. The QEMU runs used `-nic none` and no sound device. The
-  images are unsigned, so Secure Boot stays off until a signed build exists;
-  see [docs/SECURE-BOOT.md](docs/SECURE-BOOT.md).
-- A named UEFI NVRAM boot entry: `grub-install --removable` writes only
-  `/boot/efi/EFI/BOOT/BOOTX64.EFI`, which OVMF boots; firmware that requires a
-  named entry is untested.
-- Installing the lite image on BIOS/syslinux (lite was tested on UEFI only).
-- Applying the macOS layout on a desktop.
+  network and sound. The QEMU runs used no NIC and no sound device. The images
+  are unsigned, so Secure Boot stays off until a signed build exists; see
+  [docs/SECURE-BOOT.md](docs/SECURE-BOOT.md).
+- Booting from the named `Halcora` entry itself: the entry was proved with
+  `efibootmgr -v` in the live system after install, and the installed disk
+  booted with fresh OVMF variables through the removable fallback. A firmware
+  that only boots the named entry is untested.
+- Installing the lite image on BIOS/syslinux: the lite image booted live on
+  BIOS, and was installed on UEFI; a lite install on BIOS is untested.
+- The macOS layout on real hardware or on an existing Arch Plasma desktop.
 - Loading the Discover featured listing in Discover, and auditing the Halcora
   wallpaper package metadata in the wallpaper picker.
 - Running `packages/install-existing-plasma.sh` on an existing Plasma desktop.
-- Double-clicking `Halcora.exe` on Windows or running `halcora-migrate` on NTFS.
+- Double-clicking `Halcora.exe` on Windows, or copying from a real NTFS disk
+  with `halcora-migrate` (it was started in the live session and reported
+  `No NTFS partition found`).
+- The live session locks its screen after five minutes idle and the live
+  account has no password; the UEFI install proof sent Shift key presses during
+  the copy so the installer stayed visible.
 
 **Fixed after the earlier 2026-12-30 boots:** KDE's Welcome Center no longer
 opens over Halcora's first-run dialog (pre-seeded `plasma-welcomerc`), the
@@ -289,13 +358,18 @@ entry, and copy the live account's `~/.config` so the layout, theme and
 first-run marker carry over. **Fixed after the `e4c51f7` install:** `7ee0d10`
 adds a fresh machine ID and masks the networkd units in the target; `831c504`
 waits for the new partitions after `sfdisk`. Three installs on `831c504` (full
-BIOS, full UEFI, lite UEFI) now show `0 loaded units listed.` Still open: the
-macOS layout, the partial Plasma style recolour, and the untested paths above.
+BIOS, full UEFI, lite UEFI) show `0 loaded units listed.` **Fixed in the
+`a44e8ef` round:** the macOS layout now applies as a WhiteSur-style Plasma 6
+layout with left-side buttons, the Plasma style recolour covers all 120 files,
+the taskbar clock shows at 1280x800, the UEFI installer records a named
+`Halcora` NVRAM entry before the removable fallback, `halcora-migrate` has an
+app-menu entry, and `Halcora.exe` was rebuilt. Still open: the untested paths
+above.
 
-**In the image now (built from `831c504`):** Arch Linux and KDE Plasma 6 on
+**In the image now (built from `a44e8ef`):** Arch Linux and KDE Plasma 6 on
 Wayland, SDDM autologin to a `live` account, NetworkManager, the applications
 listed above, `kvantum` in both tiers, and all eleven Halcora packages: the
-HyperOS colour schemes, window decoration, Kvantum theme, partial Plasma style
+HyperOS colour schemes, window decoration, Kvantum theme, 120-file Plasma style
 recolour, both icon themes, cursor theme, both layouts, layout switcher,
 first-run dialog, new-account defaults, importer and branding. `halcora-install`
 (starter from the **Install Halcora** launcher in a Konsole window) unpacks the
@@ -310,11 +384,10 @@ Halcora's dialog.
 [docs/NVIDIA.md](docs/NVIDIA.md)), install-alongside partitioning, printing and
 Bluetooth in the lite tier, and any translation.
 
-**Coming next:** test real hardware (UEFI and BIOS, Secure Boot off), network with
-a real link, sound and the macOS layout; add a named UEFI NVRAM boot entry
-with the removable fallback kept; finish the Plasma style recolour; load the
-Discover listing; and add NVIDIA driver installation. See
-[docs/ROADMAP.md](docs/ROADMAP.md) and
+**Coming next:** test real hardware (UEFI and BIOS, Secure Boot off), network
+with a real link, sound, `Halcora.exe` on Windows and `halcora-migrate` on a
+real NTFS disk; load the Discover listing; add NVIDIA driver installation;
+and research install-alongside. See [docs/ROADMAP.md](docs/ROADMAP.md) and
 [docs/TASKS.md](docs/TASKS.md).
 
 ## What we author vs. what we borrow
@@ -333,8 +406,9 @@ Discover listing; and add NVIDIA driver installation. See
 - **Booted the ISO?** Use the **Boot or install report** issue template and
   follow [docs/TESTING.md](docs/TESTING.md). A failed boot is as useful as a
   successful one. Reports for real hardware (UEFI or BIOS, Secure Boot off,
-  full or lite), network with a real link, sound, the macOS layout and lite on
-  BIOS are the most useful right now.
+  full or lite), network with a real link, sound, `Halcora.exe` on Windows,
+  `halcora-migrate` on a real NTFS disk and the packages on an existing Arch
+  Plasma desktop are the most useful right now.
 - **Tried the packages on Plasma?** Use the **Theme or layout report** template
   and paste the command and the full output.
 - **Found a bug or have an idea?** [Open an issue](https://github.com/Ron-warrior/halcora/issues/new/choose).
