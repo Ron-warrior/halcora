@@ -61,6 +61,16 @@ fi
 # alone — correct for browsing themes, wrong for switching layouts.
 "$apply" --apply "$id" --resetLayout
 
+# Select Halcora's wallpaper explicitly. The Windows layout's JS also names it
+# (rewritten by halcora-lookandfeel-win), but WhiteSur's layout JS does not set
+# a wallpaper at all, and this keeps both layouts on the same Halcora image.
+# The file ships in halcora-branding; if it is absent on an existing Plasma
+# install, leave the current wallpaper alone rather than failing the switch.
+wallpaper=/usr/share/wallpapers/Halcora/contents/images/halcora-light.svg
+if [ -f "$wallpaper" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    plasma-apply-wallpaperimage "$wallpaper" >/dev/null 2>&1 || true
+fi
+
 # Window decoration and button positions live in kwinrc, so KWin has to re-read
 # its configuration before the change is actually visible.
 if command -v qdbus6 >/dev/null 2>&1; then

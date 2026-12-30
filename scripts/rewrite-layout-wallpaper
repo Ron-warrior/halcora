@@ -1,0 +1,50 @@
+#!/bin/sh
+# rewrite-layout-wallpaper — point Fluent's desktop layout at Halcora's wallpaper.
+#
+# Fluent-kde's layout JS names the desktop wallpaper under the upstream
+# author's home directory:
+#
+#   file:///home/vince/.local/share/wallpapers/Fluent/contents/images/1920x1080.jpg
+#
+# That path exists on no installed system, so Plasma falls back to its stock
+# wallpaper. This helper rewrites the Image entry to the Halcora wallpaper
+# installed by halcora-branding and removes the same invalid directory from
+# SlidePaths. It fails if the upstream line is gone and the Halcora path never
+# appears, so an upstream rename breaks the package build instead of silently
+# restoring the fallback.
+#
+# Usage: rewrite-layout-wallpaper FILE
+set -eu
+
+if [ "$#" -ne 1 ]; then
+    printf 'usage: %s FILE\n' "${0##*/}" >&2
+    exit 2
+fi
+file=$1
+
+if [ ! -f "$file" ]; then
+    printf 'ERROR: no such layout file: %s\n' "$file" >&2
+    exit 1
+fi
+
+target='file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg'
+tmp=$(mktemp "${TMPDIR:-/tmp}/halcora-layout-wallpaper.XXXXXX")
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+sed \
+    -e 's|file:///home/vince/\.local/share/wallpapers/Fluent/contents/images/1920x1080\.jpg|file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg|g' \
+    -e 's|/home/vince/\.local/share/wallpapers,||g' \
+    "$file" >"$tmp"
+
+if grep -q '/home/vince' "$tmp"; then
+    printf 'ERROR: %s still contains an upstream home path\n' "$file" >&2
+    exit 1
+fi
+if ! grep -Fq "$target" "$tmp"; then
+    printf 'ERROR: %s does not name Halcora wallpaper %s\n' "$file" "$target" >&2
+    printf 'Upstream likely renamed or removed the wallpaper path. Fix the rewrite, not this check.\n' >&2
+    exit 1
+fi
+
+# Overwrite in place so the file keeps its mode and ownership.
+cat "$tmp" >"$file"

@@ -1,0 +1,9 @@
+# Keep KDE's Welcome Center from auto-opening on first login. The kded module
+# (kded_plasma_welcome) launches plasma-welcome when LastSeenVersion is empty,
+# or after a major/minor Plasma upgrade when ShowUpdatePage is true. Halcora's
+# own first-run dialog is the first-login question. plasma-welcome stays
+# installed and can still be opened by hand.
+[General]
+LastSeenVersion=6.8.4
+ShowUpdatePage=false
+LiveEnvironment=false

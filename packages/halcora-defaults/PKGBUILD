@@ -14,12 +14,17 @@
 #                it is the first thing a Windows user notices going wrong, and
 #                an explicit value is harder to lose than an inherited default.
 #
-# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
+# Also seeds plasma-welcomerc so KDE's kded_plasma_welcome does not auto-open
+# Welcome Center over Halcora's first-run dialog. See iso/overlay for the live
+# account copy and .github/workflows/check.yml for the guard.
+#
+# Built in CI by the ISO workflow (2026-12-27); the first QEMU boot applied the
+# Windows layout, but this package's post-boot additions are not yet booted.
 
 pkgname=halcora-defaults
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Halcora defaults for new accounts: HyperOS palette as the system default'
+pkgdesc='Halcora defaults for new accounts: HyperOS palette and first-login setup'
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')
@@ -30,4 +35,11 @@ sha256sums=()
 package() {
   install -Dm644 "$startdir/skel/kdeglobals" \
     "$pkgdir/etc/skel/.config/kdeglobals"
+
+  # Pre-seed KDE Welcome Center's seen state. The kded module launches
+  # plasma-welcome when LastSeenVersion is empty or after a major/minor Plasma
+  # upgrade while ShowUpdatePage is true. Halcora's own first-run dialog is the
+  # first-login question; plasma-welcome stays installed and launchable by hand.
+  install -Dm644 "$startdir/skel/plasma-welcomerc" \
+    "$pkgdir/etc/skel/.config/plasma-welcomerc"
 }

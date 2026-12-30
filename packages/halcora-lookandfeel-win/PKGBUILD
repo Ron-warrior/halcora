@@ -16,8 +16,8 @@
 #      theme. That is what lets the upstream theme be swapped later.
 #
 # Built in CI by the ISO workflow (2026-12-27). The 2026.12.30 live image
-# booted and applied this layout in QEMU; the section-scoped rewrite and
-# Kvantum changes here have not been re-booted yet.
+# booted and applied this layout in QEMU; the wallpaper rewrite added after
+# that boot has not been re-booted yet.
 
 pkgname=halcora-lookandfeel-win
 pkgver=20251110.44794f2
@@ -34,6 +34,7 @@ depends=('plasma-workspace' 'halcora-icons-fluent' 'halcora-theme-hyperos')
 # halcora-theme-hyperos (a hard dependency of this package) pulls kvantum in and
 # selects the HalcoraHyperOS Kvantum theme globally.
 optdepends=(
+  'halcora-branding: the Halcora wallpaper this layout selects'
   'kwin: Aurorae window decorations, without which the buttons are stock'
 )
 # The source alias is deliberately spelled exactly like the upstream repository,
@@ -102,6 +103,19 @@ package() {
     -e "s|^X-KDE-PluginInfo-Name=.*|X-KDE-PluginInfo-Name=$_id|" \
     -e "s|^Name=.*|Name=$_display_name|" \
     "$lf/metadata.desktop"
+
+  # Fluent's layout JS names its wallpaper under the upstream author's home
+  # directory (/home/vince/.local/share/wallpapers/...). That path exists on no
+  # installed system, so the 2026.12.30 boot fell back to the stock KDE
+  # wallpaper. Rewrite the Image entry to the Halcora wallpaper installed by
+  # halcora-branding (in the image) and drop the invalid SlidePaths directory.
+  # The helper fails the build if upstream renames or removes the path.
+  local layout="$lf/contents/layouts/org.kde.plasma.desktop-layout.js"
+  bash "$startdir/../../scripts/rewrite-layout-wallpaper" "$layout"
+  if ! grep -Fq 'file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg' "$layout"; then
+    printf 'ERROR: %s does not select the Halcora wallpaper\n' "$layout" >&2
+    return 1
+  fi
 
   # Two upstream defaults are removed on purpose:
   #

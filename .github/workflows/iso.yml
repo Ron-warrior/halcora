@@ -193,9 +193,10 @@ jobs:
             Built from ${{ github.sha }}.
 
             An early prealpha image. The 2026.12.30 full image booted in QEMU/KVM
-            to the live KDE Plasma 6 Wayland desktop; see docs/boot-proof. The
-            installer has never started or completed an install. UEFI, the lite
-            image, the macOS layout, network, sound and real hardware are untested.
+            to the live KDE Plasma 6 Wayland desktop; boot reports, screenshots,
+            asset sizes and SHA-256 hashes are in docs/boot-proof. The installer
+            has never started or completed an install. UEFI, the macOS layout,
+            network, sound and real hardware are untested.
 
             **Two images, same shell.**
 
@@ -217,9 +218,10 @@ jobs:
             NetworkManager, Kvantum with the HalcoraHyperOS theme selected, the
             Halcora HyperOS palette, icons and cursor theme, both layouts, and the
             `halcora-install` installer script, which unpacks the live squashfs to
-            disk. At the first live login one dialog asks: Windows layout or macOS
-            layout. (Known issue: KDE's Welcome Center opened in front of that
-            dialog on the first boot.)
+            disk. At the first live login Halcora's dialog asks: Windows layout or
+            macOS layout. KDE Welcome Center is pre-seeded so it does not open
+            over that dialog, and the Windows layout selects the installed
+            Halcora wallpaper.
 
             All eleven Halcora packages are built from the same commit during this
             workflow and installed into the image, including `halcora-branding`
@@ -227,10 +229,6 @@ jobs:
             use the section-scoped `name=` rewrite. The Plasma style recolour is
             partial and was checked against the pinned Fluent-kde tree, not a CI
             build log.
-
-            The rebuilt image from this commit has not been re-booted yet. The
-            image booted on 2026-12-30 predated branding and Kvantum, and its
-            desktop background was plain white.
 
             What it is not: safe for a machine holding another operating system.
             The installer erases the whole disk you name, after you type its name

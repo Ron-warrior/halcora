@@ -383,6 +383,123 @@ jobs:
           done
           exit "$status"
 
+      # KDE's kded_plasma_welcome module reads ~/.config/plasma-welcomerc and
+      # launches plasma-welcome when LastSeenVersion is empty (first login), or
+      # after a major/minor Plasma upgrade when ShowUpdatePage is true. Slowing
+      # down or hiding a .desktop autostart would not stop it: the module calls
+      # plasma-welcome directly. Seed the config for the live account and for
+      # new accounts so Halcora's own first-run dialog is shown first, and keep
+      # plasma-welcome installed so it can still be opened by hand.
+      - name: KDE Welcome Center does not auto-open over Halcora's dialog
+        run: |
+          status=0
+          for f in iso/overlay/home/live/.config/plasma-welcomerc \
+                   packages/halcora-defaults/skel/plasma-welcomerc; do
+            if [ ! -f "$f" ]; then
+              printf '::error file=%s::missing; kded_plasma_welcome will auto-open Welcome Center\n' "$f"
+              status=1
+              continue
+            fi
+            if ! grep -qxF '[General]' "$f"; then
+              printf '::error file=%s::missing [General] section for plasma-welcomerc\n' "$f"
+              status=1
+            fi
+            if ! grep -qE '^LastSeenVersion=[0-9]+\.[0-9]+' "$f"; then
+              printf '::error file=%s::LastSeenVersion is empty; Welcome Center will auto-open\n' "$f"
+              status=1
+            fi
+            if ! grep -qxF 'ShowUpdatePage=false' "$f"; then
+              printf '::error file=%s::ShowUpdatePage is not false\n' "$f"
+              status=1
+            fi
+            if grep -qE '^LiveEnvironment=true' "$f"; then
+              printf '::error file=%s::LiveEnvironment=true forces Welcome Center to launch\n' "$f"
+              status=1
+            fi
+          done
+          if ! grep -q 'skel/plasma-welcomerc' packages/halcora-defaults/PKGBUILD \
+             || ! grep -q '/etc/skel/.config/plasma-welcomerc' packages/halcora-defaults/PKGBUILD; then
+            echo '::error file=packages/halcora-defaults/PKGBUILD::does not install plasma-welcomerc into /etc/skel'
+            status=1
+          fi
+          if ! grep -qF '["/home/live/.config/plasma-welcomerc"]="1000:1000:644"' iso/profile/profiledef.sh; then
+            echo '::error file=iso/profile/profiledef.sh::live plasma-welcomerc lacks its 1000:1000 ownership entry'
+            status=1
+          fi
+          for f in iso/overlay/home/live/.config/autostart/halcora-first-run.desktop \
+                   packages/halcora-first-run/halcora-first-run.desktop; do
+            if ! grep -qxF 'Exec=halcora-first-run' "$f"; then
+              printf '::error file=%s::does not start Halcora first-run dialog\n' "$f"
+              status=1
+            fi
+          done
+          exit "$status"
+
+      # Fluent's layout JS names the desktop wallpaper under the upstream
+      # author's home directory (/home/vince/...), which exists on no installed
+      # system; the 2026.12.30 boot fell back to stock KDE wallpaper because of
+      # it. scripts/rewrite-layout-wallpaper rewrites that path to the Halcora
+      # wallpaper installed by halcora-branding and drops the invalid slide
+      # directory. Exercise it against the upstream shape and keep the layout
+      # switcher's explicit wallpaper call on the same installed path.
+      - name: Layout wallpaper points at Halcora's installed wallpaper
+        run: |
+          set -euo pipefail
+          helper=scripts/rewrite-layout-wallpaper
+          installed=/usr/share/wallpapers/Halcora/contents/images/halcora-light.svg
+          wallpaper=packages/halcora-branding/wallpapers/halcora-light.svg
+          if [ ! -f "$wallpaper" ]; then
+            printf '::error file=%s::wallpaper source is missing\n' "$wallpaper"
+            exit 1
+          fi
+          if ! grep -Fq '/usr/share/wallpapers/Halcora/contents/images' \
+               packages/halcora-branding/PKGBUILD; then
+            echo '::error file=packages/halcora-branding/PKGBUILD::does not install the Halcora wallpaper package directory'
+            exit 1
+          fi
+          if ! grep -Fq 'rewrite-layout-wallpaper' packages/halcora-lookandfeel-win/PKGBUILD; then
+            echo '::error file=packages/halcora-lookandfeel-win/PKGBUILD::does not rewrite the Fluent wallpaper path'
+            exit 1
+          fi
+          if ! grep -Fq "$installed" "$helper" \
+             || ! grep -Fq 'plasma-apply-wallpaperimage' scripts/halcora-layout \
+             || ! grep -Fq "$installed" scripts/halcora-layout; then
+            echo '::error file=scripts/halcora-layout::does not apply the installed Halcora wallpaper post-layout'
+            exit 1
+          fi
+
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cat >"$tmp/layout.js" <<'EOF'
+          "Image": "file:///home/vince/.local/share/wallpapers/Fluent/contents/images/1920x1080.jpg",
+          "SlidePaths": "/home/vince/.local/share/wallpapers,/usr/share/plasma/wallpapers,/usr/share/wallpapers"
+          "Keep": "unchanged"
+          EOF
+          cat >"$tmp/expected" <<'EOF'
+          "Image": "file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg",
+          "SlidePaths": "/usr/share/plasma/wallpapers,/usr/share/wallpapers"
+          "Keep": "unchanged"
+          EOF
+          bash "$helper" "$tmp/layout.js"
+          expected=$(sha256sum <"$tmp/expected")
+          actual=$(sha256sum <"$tmp/layout.js")
+          if [ "$actual" != "$expected" ]; then
+            printf '::error::the wallpaper rewrite changed more or less than the two upstream paths (expected %s, actual %s)\n' \
+              "${expected%% *}" "${actual%% *}"
+            exit 1
+          fi
+          printf 'var layout = {};\n' >"$tmp/no-upstream"
+          before=$(sha256sum <"$tmp/no-upstream")
+          if bash "$helper" "$tmp/no-upstream" >/dev/null 2>&1; then
+            echo '::error::wallpaper rewrite accepted a layout without an upstream wallpaper path'
+            exit 1
+          fi
+          if [ "$(sha256sum <"$tmp/no-upstream")" != "$before" ]; then
+            echo '::error::wallpaper rewrite modified the layout when it failed'
+            exit 1
+          fi
+          echo 'wallpaper rewrite proof passed'
+
       - name: Branding YAML parses
         run: |
           python - <<'PY'
