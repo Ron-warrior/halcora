@@ -60,9 +60,9 @@ boot proofs are what show it looked right.
   theme built from recoloured light and dark configs and SVGs, a global
   `/etc/xdg/Kvantum/kvantum.kvconfig` selecting `HalcoraHyperOS`, and a complete
   Plasma style recolour. It depends on `kvantum`. The map was checked against
-  the pinned Fluent-kde tree: all 120 `.svgz` files change and the accent
-  `#3482FF` is in 85 of them; the build fails if the file count, the changed
-  count or any mapped Breeze literal stops matching. Upstream's Kvantum `.svg`
+  the pinned Fluent-kde tree: all 120 `.svgz` files change and Halcora's accent
+  blue is in 85 of them; the build fails if the file count, the changed count
+  or any mapped Breeze literal stops matching. Upstream's Kvantum `.svg`
   greys are still in place, so Qt widget shapes keep Fluent's shading.
 - `halcora-defaults` — `/etc/skel/.config/kdeglobals` with two keys and no more:
   the HyperOS colour scheme (`HalcoraHyperOSLight`, because the layout packages
