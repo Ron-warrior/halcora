@@ -125,3 +125,38 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
+
+      # -ShowCommand starts nothing and downloads nothing, so it runs on the
+      # runner. It proves the fallback launcher builds the same QEMU command
+      # line the executable does: ISO first with the disk behind it, or the
+      # disk alone when -BootDisk is given.
+      - name: The fallback launcher builds the QEMU command line
+        shell: pwsh
+        run: |
+          $isoText = (& powershell -NoProfile -ExecutionPolicy Bypass -File ./windows/Halcora-VM.ps1 -ShowCommand | Out-String)
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::Halcora-VM.ps1 -ShowCommand failed with exit code $LASTEXITCODE"
+            exit 1
+          }
+          Write-Host $isoText
+          foreach ($expected in @('-name Halcora', '-M q35', '-cdrom <halcora-iso>', '-boot order=dc', '-display gtk', 'if=virtio')) {
+            if ($isoText -notmatch [regex]::Escape($expected)) {
+              Write-Host "::error::-ShowCommand output is missing $expected"
+              exit 1
+            }
+          }
+
+          $diskText = (& powershell -NoProfile -ExecutionPolicy Bypass -File ./windows/Halcora-VM.ps1 -ShowCommand -BootDisk | Out-String)
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::Halcora-VM.ps1 -ShowCommand -BootDisk failed with exit code $LASTEXITCODE"
+            exit 1
+          }
+          Write-Host $diskText
+          if ($diskText -notmatch [regex]::Escape('-boot order=c')) {
+            Write-Host '::error::-ShowCommand -BootDisk output is missing -boot order=c'
+            exit 1
+          }
+          if ($diskText -match [regex]::Escape('-cdrom')) {
+            Write-Host '::error::-ShowCommand -BootDisk must not pass -cdrom'
+            exit 1
+          }

@@ -334,17 +334,36 @@ internal sealed class MainForm : Form
         startInfo.ArgumentList.Add("--accept-package-agreements");
         startInfo.ArgumentList.Add("--accept-source-agreements");
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("winget is not available. Install QEMU from https://qemu.weilnetz.de/w64/ and try again.");
+        Process? process;
+        try
+        {
+            process = Process.Start(startInfo);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // winget is missing (no App Installer). Process.Start would otherwise
+            // throw a message about a missing file, with no hint of what to do.
+            process = null;
+        }
 
-        var output = await process.StandardOutput.ReadToEndAsync().ConfigureAwait(true);
-        await process.WaitForExitAsync(token).ConfigureAwait(true);
-
-        if (process.ExitCode != 0)
+        if (process is null)
         {
             throw new InvalidOperationException(
-                "winget could not install QEMU. Install it from https://qemu.weilnetz.de/w64/ and try again.\r\n\r\n" +
-                output.Trim());
+                "winget is not available, so Halcora cannot install QEMU for you. " +
+                "Install QEMU from https://qemu.weilnetz.de/w64/ and press Start Halcora again.");
+        }
+
+        using var started = process;
+        var errorTask = started.StandardError.ReadToEndAsync();
+        var output = await started.StandardOutput.ReadToEndAsync().ConfigureAwait(true);
+        await started.WaitForExitAsync(token).ConfigureAwait(true);
+        var errors = await errorTask.ConfigureAwait(true);
+
+        if (started.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                "winget could not install QEMU. Install it from https://qemu.weilnetz.de/w64/ and press Start Halcora again.\r\n\r\n" +
+                (output + errors).Trim());
         }
     }
 

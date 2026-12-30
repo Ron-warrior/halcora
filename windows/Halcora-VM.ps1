@@ -9,8 +9,10 @@
   starts QEMU. Everything lives in %LOCALAPPDATA%\Halcora. The Windows disk is
   never touched.
 
-  Written against QEMU's documented options. It has not been run on Windows
-  yet, so each step reports what it was doing when it fails.
+  Written against QEMU's documented options. CI on Windows checks that it
+  parses and that -ShowCommand prints the expected QEMU command line; the full
+  run has not been tried on Windows yet, so each step reports what it was
+  doing when it fails.
 
 .PARAMETER BootDisk
   Boot the virtual disk the installer wrote to, instead of the ISO.
@@ -20,7 +22,7 @@
 
 .PARAMETER ShowCommand
   Print the QEMU command line that would run, then exit. Starts nothing and
-  downloads nothing. Used by CI.
+  downloads nothing. Run by CI on Windows for the ISO and -BootDisk cases.
 #>
 [CmdletBinding()]
 param(
