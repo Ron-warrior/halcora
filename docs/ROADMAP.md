@@ -13,10 +13,15 @@ a Plasma live session on real hardware and in QEMU.
 **Exit criterion:** the ISO boots to a desktop on the 10700F / RTX 2060 machine
 from USB, on both the UEFI and BIOS paths, with working network and sound.
 
-**Risks:** the live account (created by `sysusers.d`, autologged-in by SDDM);
-the service symlinks `build.sh` creates; whether disabling `systemd-networkd`
-left the live session with no networking. All three are cheap to fix and all
-three are invisible until something boots.
+**Progress:** on 2026-12-30 the full 2026.12.30 image booted in QEMU/KVM (BIOS
+syslinux, default entry) to the live Plasma 6 Wayland desktop in about 85
+seconds. SDDM autologin, the `live` account, the first-run question and the
+Windows layout were observed; see `docs/boot-proof/README.md`. The exit criterion
+is not met: real hardware, UEFI, network and sound are still untested.
+
+**Remaining risks:** network behavior after disabling `systemd-networkd`, sound,
+UEFI/OVMF boot, and the installed system. The live account and SDDM autologin
+worked in the first QEMU boot.
 
 ## Phase 1 — The installer works
 
@@ -48,17 +53,22 @@ The theme packages, and the layout switcher finally has something to switch to:
 - `halcora-branding` — our own wallpapers, `os-release` and placeholder branding
   files (a Plymouth splash was deliberately not written).
 
-As of the `themes/lookandfeel` merge, everything in this list except branding's
-installer wiring exists as a package. CI builds all eleven packages and the
-2026.12.27 images include the ten non-branding ones, but **none has been booted
-or tried on a desktop**. The theme is a palette, a window decoration, a Kvantum
-config and a self-verifying Plasma style recolour; the icons and cursors exist;
-the first-run question exists. Branding (wallpapers, `os-release`, placeholder
-artwork) remains outside the image on purpose.
+All eleven packages exist and are installed in images built from the current
+tree, including `halcora-branding` (wallpapers, `os-release`, store listing and
+placeholder artwork). The 2026.12.30 image booted in QEMU on 2026-12-30 applied
+the Windows layout, but it predated branding and Kvantum and has not been
+re-tested. The theme package now pulls in `kvantum`, installs and selects
+HalcoraHyperOS light and dark Kvantum themes, and carries a partial Plasma style
+recolour verified against the pinned Fluent-kde tree (79 of 120 files, accent in
+69). The macOS layout, the Kvantum/Plasma styling and a full visual check are
+still untested; a first boot also showed KDE's Welcome Center covering Halcora's
+first-run dialog.
 
 **Exit criterion:** `halcora-layout win` and `halcora-layout macos` both produce
 the intended desktop on a freshly installed system, with no manual steps, and
-the HyperOS skin is doing the work in both.
+the HyperOS skin is doing the work in both. The Windows layout has been applied
+once in the live QEMU session; the macOS layout and an installed system have not
+been checked.
 
 **Risks:** the HyperOS theme will look like recoloured Fluent long before it
 looks like HyperOS. Expected; do not stall the phase waiting for beauty.
@@ -68,6 +78,10 @@ looks like HyperOS. Expected; do not stall the phase waiting for beauty.
 The NVIDIA driver path (ADR-16): `chwd` at install time, plus the NVIDIA boot
 entry that already exists. The first-run dialog that asks one question — which
 layout — and offers the MiSans download already exists.
+
+The first-run dialog and its MiSans offer appeared and ran in the 2026-12-30
+QEMU boot; KDE's Welcome Center covered the dialog until closed, which is a
+known bug to fix.
 
 **Exit criterion:** a machine with an RTX 2060 installs, reboots with the
 proprietary driver and working suspend, and the user answered at most two

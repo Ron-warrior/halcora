@@ -76,6 +76,8 @@ powerdevil
 xdg-desktop-portal-kde
 breeze
 breeze-icons
+# Kvantum draws the Qt widget style both Halcora layouts select.
+kvantum
 sddm
 xdg-user-dirs
 xdg-utils

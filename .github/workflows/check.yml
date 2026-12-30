@@ -143,6 +143,87 @@ jobs:
           done
           exit "$status"
 
+      # The layout packages rewrite one key in upstream's contents/defaults.
+      # A blanket sed over ^name= would corrupt every other name= key in any
+      # group. Exercise the shared helper against decoys and failure cases so
+      # the proof runs on every change.
+      - name: Look-and-feel name rewrite is section-scoped
+        run: |
+          set -euo pipefail
+          helper=scripts/rewrite-lookandfeel-defaults
+          for f in packages/halcora-lookandfeel-win/PKGBUILD packages/halcora-lookandfeel-macos/PKGBUILD; do
+            if ! grep -q 'rewrite-lookandfeel-defaults' "$f"; then
+              printf '::error file=%s::does not use %s\n' "$f" "$helper"
+              exit 1
+            fi
+            if grep -Fq 's/^name=.*/name=HalcoraHyperOS/' "$f"; then
+              printf '::error file=%s::still has the global name= sed\n' "$f"
+              exit 1
+            fi
+          done
+
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cat >"$tmp/fixture" <<'EOF'
+          [Desktop Entry]
+          Name=Upstream
+          name=DesktopDecoy
+          Comment=Name=inside-a-value
+
+          [plasmarc][Theme]
+          name=Upstream-dark
+
+          [kdeglobals][KDE]
+          widgetStyle=kvantum
+          name=KdeDecoy
+
+          [kwinrc][org.kde.kdecoration2]
+          theme=__aurorae__svg__Upstream
+          name=KwinDecoy
+          EOF
+          cat >"$tmp/expected" <<'EOF'
+          [Desktop Entry]
+          Name=Upstream
+          name=DesktopDecoy
+          Comment=Name=inside-a-value
+
+          [plasmarc][Theme]
+          name=HalcoraHyperOS
+
+          [kdeglobals][KDE]
+          widgetStyle=kvantum
+          name=KdeDecoy
+
+          [kwinrc][org.kde.kdecoration2]
+          theme=__aurorae__svg__Upstream
+          name=KwinDecoy
+          EOF
+          bash "$helper" "$tmp/fixture" HalcoraHyperOS
+          if ! cmp -s "$tmp/fixture" "$tmp/expected"; then
+            echo '::error::the rewrite changed more or less than the [plasmarc][Theme] name= line'
+            exit 1
+          fi
+
+          check_rejected() {
+            local label=$1 input=$2
+            cp "$tmp/$input" "$tmp/before"
+            if bash "$helper" "$tmp/$input" HalcoraHyperOS >/dev/null 2>&1; then
+              printf '::error::rewrite accepted %s\n' "$label"
+              exit 1
+            fi
+            if ! cmp -s "$tmp/before" "$tmp/$input"; then
+              printf '::error::rewrite modified the file on rejected %s\n' "$label"
+              exit 1
+            fi
+          }
+          printf '[Desktop Entry]\nName=Upstream\n' >"$tmp/no-section"
+          check_rejected 'a file without [plasmarc][Theme]' no-section
+          printf '[plasmarc][Theme]\ncolorScheme=Upstream\n' >"$tmp/no-key"
+          check_rejected 'a group without name=' no-key
+          printf '[plasmarc][Theme]\nname=One\nname=Two\n' >"$tmp/duplicate"
+          check_rejected 'a group with two name= keys' duplicate
+          echo 'rewrite proof passed'
+
       # The layout switcher names Global Theme ids. A package that forgets to
       # install one of them, or renames it, leaves the flagship feature doing
       # nothing — and nothing else in CI would notice.
@@ -357,6 +438,42 @@ jobs:
           sys.exit(missing)
           PY
 
+      # Both layouts select widgetStyle=kvantum and halcora-theme-hyperos ships the
+      # recoloured theme plus the global Kvantum selection. Keep the package
+      # lists, dependency, theme name and config path from drifting apart.
+      - name: Kvantum style is installed and selected consistently
+        run: |
+          set -euo pipefail
+          for file in iso/profile/packages-full.x86_64 iso/profile/packages-lite.x86_64; do
+            if ! sed 's/#.*//; s/[[:space:]]//g' "$file" | grep -qx 'kvantum'; then
+              printf '::error file=%s::kvantum is not in the package list\n' "$file"
+              exit 1
+            fi
+          done
+          theme=packages/halcora-theme-hyperos
+          if ! grep -q "'kvantum'" "$theme/PKGBUILD"; then
+            echo "::error file=$theme/PKGBUILD::halcora-theme-hyperos does not depend on kvantum"
+            exit 1
+          fi
+          if [ "$(sed -n 's/^theme=//p' "$theme/kvantum.kvconfig")" != HalcoraHyperOS ]; then
+            echo "::error file=$theme/kvantum.kvconfig::does not select HalcoraHyperOS"
+            exit 1
+          fi
+          if ! grep -q '/etc/xdg/Kvantum/kvantum.kvconfig' "$theme/PKGBUILD"; then
+            echo "::error file=$theme/PKGBUILD::does not install the global Kvantum selection"
+            exit 1
+          fi
+          for f in packages/halcora-lookandfeel-win/PKGBUILD packages/halcora-lookandfeel-macos/PKGBUILD; do
+            if ! grep -Fq 's/^widgetStyle=kvantum-dark$/widgetStyle=kvantum/' "$f"; then
+              printf '::error file=%s::does not select the light Kvantum widget style\n' "$f"
+              exit 1
+            fi
+            if grep -Fq "'kvantum: the Kvantum widget style" "$f"; then
+              printf '::error file=%s::still lists kvantum as an optdepend\n' "$f"
+              exit 1
+            fi
+          done
+
       # An SVG with a syntax error renders as nothing, and a wallpaper that
       # silently renders as nothing is indistinguishable from "Plasma ignored
       # it". XML well-formedness is cheap to check and catches the typo class.
@@ -456,20 +573,46 @@ jobs:
           printf 'checked %s package name(s)\n' "$(printf '%s\n' $names | wc -l)"
           exit "$status"
 
-      # The other direction: a package that exists but is in no image is a
-      # package nobody will ever install. branding is deliberately absent from
-      # the image — see the note in iso/build.sh — so it is exempt by name.
-      - name: Every package except branding is in the image
+      # The other direction: every package that exists must be in the image,
+      # including halcora-branding (os-release, wallpapers, store listing).
+      - name: Every package is in the image
         run: |
           status=0
           for dir in packages/*/; do
             name=$(basename "$dir")
-            [ "$name" = halcora-branding ] && continue
             if ! grep -qx "$name" iso/build.sh; then
               printf '::error file=iso/build.sh::package %s exists but is not in the image\n' "$name"
               status=1
             fi
           done
+          exit "$status"
+
+      # halcora-branding must put identity, wallpapers and the Discover listing
+      # where the system actually reads them. Discover hard-codes
+      # /usr/share/discover/featuredurlrc; /etc/xdg/featuredurlrc is ignored.
+      - name: Branding installs os-release, wallpapers and the Discover listing
+        run: |
+          status=0
+          b=packages/halcora-branding/PKGBUILD
+          for needle in \
+            '/etc/os-release' \
+            '/usr/share/backgrounds/halcora' \
+            '/usr/share/wallpapers/Halcora' \
+            '/usr/share/halcora/featured.json' \
+            '/usr/share/discover/featuredurlrc'; do
+            if ! grep -Fq "$needle" "$b"; then
+              printf '::error file=%s::does not install %s\n' "$b" "$needle"
+              status=1
+            fi
+          done
+          if grep -Fq '/etc/xdg/featuredurlrc' "$b"; then
+            echo "::error file=$b::uses /etc/xdg/featuredurlrc, which Discover ignores"
+            status=1
+          fi
+          if ! grep -qx 'halcora-branding' iso/build.sh; then
+            echo '::error file=iso/build.sh::halcora-branding is not in the image'
+            status=1
+          fi
           exit "$status"
 
       # The Windows layout's contents/defaults names an Aurorae decoration, and

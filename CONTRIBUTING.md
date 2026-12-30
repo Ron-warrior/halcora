@@ -8,7 +8,10 @@ is testing, screenshots and plain bug reports.
 1. **Boot the ISO in a virtual machine.** Use QEMU, VirtualBox or VMware on any
    machine you can spare. Follow [docs/TESTING.md](docs/TESTING.md) and open an
    issue with the filled-in report. You do not need to know Arch. "It stopped at
-   this screen, here is the photo" is exactly what we need.
+   this screen, here is the photo" is exactly what we need. A first QEMU boot
+   reached the live desktop (see [docs/boot-proof/README.md](docs/boot-proof/README.md));
+   real hardware, UEFI, the lite image, the macOS layout, network, sound and the
+   installer are still untested, and the rebuilt image needs a fresh boot.
 2. **Try the theme on Arch + KDE Plasma 6.** Run
    `bash packages/install-existing-plasma.sh win` (or `macos`) on a Plasma 6
    desktop and post a screenshot or the error text.

@@ -7,7 +7,8 @@
 #
 # What it installs: only the packages that change how the desktop looks.
 #
-#     halcora-theme-hyperos      colour schemes, window decoration, Kvantum config
+#     halcora-theme-hyperos      colour schemes, window decoration, Kvantum theme
+#                                (and kvantum itself, pulled in as a dependency)
 #     halcora-icons-fluent       icon theme for the Windows layout
 #     halcora-icons-whitesur     icon theme for the macOS layout
 #     halcora-cursors-whitesur   cursor theme
@@ -37,9 +38,10 @@
 # Must NOT run as root: makepkg refuses to, and the layout packages rely on that
 # refusal so upstream's installers cannot write to /usr/share.
 #
-# Untested, like every package in this repository: no makepkg run has happened
-# yet. See packages/README.md and docs/STATE.md. If it fails, the message from
-# makepkg says where; report it on the issue.
+# The packages are built in CI on every ISO build, but this script itself has
+# never been run on a Plasma desktop, and none of the packages has been tried
+# there yet. See packages/README.md and docs/STATE.md. If it fails, the message
+# from makepkg says where; report it on the issue.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

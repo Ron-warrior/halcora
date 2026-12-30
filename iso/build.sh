@@ -121,9 +121,8 @@ if [[ -n ${HALCORA_REPO:-} ]]; then
         printf 'SigLevel = Optional TrustAll\n'
         printf 'Server = file://%s\n' "$HALCORA_REPO"
     } >>"$PROFILE/pacman.conf"
-    # Everything the image needs from our repository. Branding is deliberately
-    # absent: it would replace /etc/os-release and ship wallpapers and
-    # placeholder branding before the first boot test has happened.
+    # Everything the image needs from our repository, including
+    # halcora-branding (os-release, wallpapers and store listing).
     #
     # One package per line, because the CI check that these directories exist
     # reads this list line by line.
@@ -138,6 +137,7 @@ halcora-cursors-whitesur
 halcora-lookandfeel-win
 halcora-lookandfeel-macos
 halcora-layout
+halcora-branding
 EOF
 else
     printf '==> HALCORA_REPO unset: no Halcora packages in this image\n'

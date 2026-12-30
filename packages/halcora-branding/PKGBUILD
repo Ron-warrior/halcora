@@ -3,25 +3,25 @@
 # Halcora's identity: os-release, wallpapers, store listing and placeholder
 # branding artwork.
 #
-# BUILT IN CI BUT NOT IN THE IMAGE. iso/build.sh deliberately leaves this
-# package out: installing it would replace /etc/os-release and ship wallpapers
-# and branding before the first boot test has happened.
+# Installed in the live image by iso/build.sh: it replaces /etc/os-release and
+# ships the wallpapers and the store listing, so the image identifies itself as
+# Halcora.
 #
 # The Calamares branding files are inert: Halcora installs itself now (ADR-17),
 # and the logo is a placeholder mark, not identity work.
 #
-# Built in CI by the ISO workflow (2026-12-27); never installed on a desktop.
+# Built in CI by the ISO workflow (2026-12-27); never tried on a desktop.
 
 pkgname=halcora-branding
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Halcora identity: os-release and Calamares branding (not yet used by the ISO)'
+pkgdesc='Halcora identity: os-release, wallpapers, store listing and placeholder artwork'
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')
-# No dependencies: the branding files are inert without an installer that reads
-# them. Halcora no longer uses Calamares (ADR-17); the files stay in the package
-# as placeholder artwork until a Halcora installer branding story exists.
+# No dependencies: the package is data files read by the base system
+# (/etc/os-release), Plasma (wallpapers) and Discover (featured listing). The
+# Calamares files stay as inert placeholder artwork (ADR-17).
 depends=()
 source=()
 sha256sums=()
@@ -63,10 +63,11 @@ package() {
   # The featured listing Discover shows as "Editor's Choice". The JSON is
   # store/featured.json at the repository root, because it is content rather
   # than part of this package, and the URL points at the installed copy so no
-  # hosting is needed. /etc/xdg is the override location, so discovering this
-  # file does not conflict with one the discover package might ship.
+  # hosting is needed. Discover reads /usr/share/discover/featuredurlrc
+  # directly (Discover's FeaturedModel.cpp hard-codes that path), not
+  # /etc/xdg, so install the config where Discover actually looks.
   install -Dm644 "$startdir/../../store/featured.json" \
     "$pkgdir/usr/share/halcora/featured.json"
   install -Dm644 "$startdir/../../store/featuredurlrc" \
-    "$pkgdir/etc/xdg/featuredurlrc"
+    "$pkgdir/usr/share/discover/featuredurlrc"
 }

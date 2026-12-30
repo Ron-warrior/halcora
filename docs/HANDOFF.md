@@ -18,8 +18,10 @@ do not use Calamares any more: Halcora installs itself with a bash script,
 squashfs image onto the target disk (ADR-17). So almost all "our" code is
 configuration, and the scripts are genuinely small. The design goal is that
 someone arriving from Windows finds nothing to relearn, and the visual goal is
-HyperOS on top of a Windows-shaped skeleton. None of it has been booted or tried
-on a desktop.
+HyperOS on top of a Windows-shaped skeleton. The full 2026.12.30 image booted in
+QEMU/KVM to the live Plasma desktop and applied the Windows layout on
+2026-12-30 (`docs/boot-proof/README.md`). The installer has never run, and the
+theme fixes made after that boot have not been re-booted.
 
 ## What "verified" means here
 
@@ -27,7 +29,8 @@ Three different claims get confused. Keep them apart in everything you write:
 
 - **"CI is green"** — GitHub built the packages and the ISO. Checkable by you.
   Say only this.
-- **"The human booted it"** — checkable only via their report. Quote it.
+- **"It booted"** — only what a recorded boot, its screenshots and its report
+  show. Quote the report and name what was not exercised.
 - **"It works"** — never say this. You cannot know.
 
 ---
@@ -40,8 +43,10 @@ Three different claims get confused. Keep them apart in everything you write:
 2. Edit the right one. One package name per line, `#` comments allowed.
 3. Confirm each name exists: https://archlinux.org/packages/?q=NAME
    (a name that does not exist fails the build with `target not found`).
-4. Remember the 2 GiB limit in `docs/STATE.md`. The full image has about 150 MiB
-   of headroom. Prefer removing something to adding something.
+4. Remember the 2 GiB limit in `docs/STATE.md`. The 2026.12.30 full image was
+   1.85 GiB (about 150 MiB of headroom) before `kvantum` and `halcora-branding`
+   were added; check the rebuilt size. Prefer removing something to adding
+   something.
 5. Commit, push to `main`, read the `Check` and `ISO` workflow results.
 
 ### P2 — Add or change a file in the live system
@@ -98,8 +103,10 @@ trust it.
 
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
-2. All eleven packages built in CI on 2026-12-27, but none has been tried on a
-   real desktop. "CI built it" is not "the theme looks right".
+2. All eleven packages are built in CI on every ISO run. The first boot applied
+   the Windows layout in QEMU, but the macOS layout, Kvantum theme and Plasma
+   recolour have not been visually checked. "CI built it" and "one dialog ran"
+   are not "the theme looks right".
 3. Fix exactly the thing it names, rerun, then commit. Do not add a package, and
    do not relax a check, to make a failure go away.
 4. On a Plasma 6 machine, `plasma-apply-lookandfeel --list` should show
@@ -110,6 +117,9 @@ trust it.
        sudo HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
 
    CI always sets `HALCORA_REPO` now; without it the ISO builds with stock Plasma.
+   To boot an image headlessly, follow the QEMU/KVM recipe in
+   `docs/boot-proof/README.md`. Capture the screen with the QEMU monitor's
+   `screendump` command and keep the raw capture as proof.
 
 ---
 
@@ -150,16 +160,30 @@ trust it.
   checks out into a directory named after the alias, so the alias must be spelled
   exactly like the upstream repository. CI checks this one; if it fires, fix the
   alias rather than the `cd`.
-- **The build log says "the Plasma style was NOT installed"** — the recolour map
-  did not match anything in Fluent's `.svgz` files. Nothing is broken: the
-  palette, decoration and Kvantum config still install, and Plasma falls back to
-  Breeze for the desktop theme. To fix it, decompress one style file on a machine
-  with the sources, read its literals, and correct the map in
-  `halcora-theme-hyperos`. Do not remove the check to make the message go away.
+- **The build log says "the Plasma style was NOT installed"** — no Fluent
+  `.svgz` file contained any mapped colour literal. Nothing is broken: the
+  palette, decoration and Kvantum theme still install, and Plasma falls back to
+  Breeze for the desktop theme. Re-check the literals in the pinned Fluent-kde
+  tree and correct the map in `halcora-theme-hyperos`. Do not remove the check.
+- **`ERROR: the Plasma style accent did not match`** — the map matched files but
+  none contained the accent literal. The build stops instead of shipping an
+  unaccented style. The pinned tree has `#3daee9` in 69 files; if upstream
+  changed it, update the map and the accent assertion together.
+- **A layout package fails in `rewrite-lookandfeel-defaults`** — upstream renamed
+  or duplicated the `name=` key under `[plasmarc][Theme]`. The helper is
+  section-scoped on purpose and refuses to guess. Inspect the real
+  `contents/defaults`, then update the helper and its fixture test in
+  `check.yml`; do not fall back to a global `sed 's/^name=/'`.
 - **`gd-`/Qt apps look unstyled after a rebuild** — Kvantum keys its style on the
-  directory name, so `HalcoraHyperOS.kvconfig` and `HalcoraHyperOS.svg` must both
-  match `HalcoraHyperOS/`. Renaming one without the other silently disables it.
-  Also note Kvantum itself is not in either package list (only an optdepend).
+  directory name, so `HalcoraHyperOS.kvconfig` and `HalcoraHyperOS.svg` (plus the
+  `HalcoraHyperOSDark.*` pair) must match `HalcoraHyperOS/`. Renaming one without
+  the other silently disables it. `kvantum` is in both package lists and is a
+  hard dependency of `halcora-theme-hyperos`; that package installs
+  `/etc/xdg/Kvantum/kvantum.kvconfig` selecting `HalcoraHyperOS`.
+- **Discover shows no featured listing** — Discover hard-codes
+  `/usr/share/discover/featuredurlrc`, not `/etc/xdg/featuredurlrc`. That is
+  where `halcora-branding` installs it. The listing has not yet been loaded in
+  Discover.
 - **`makepkg` fails inside `build()`, running an upstream `install.sh`** — the
   upstream moved. Re-read its `install.sh` and its tree rather than guessing at
   flags, and bump the commit in `source=` and the version in `pkgver` together.
@@ -237,8 +261,9 @@ It will have. Check, in this order:
 
 Then re-verify the two facts that matter most, because they expire:
 
-- the ISO's size against the 2 GiB cap (`docs/STATE.md` has the number to beat);
-- whether anyone has booted it yet, which is either in `STATE.md` or is still "no".
+- the ISO's size against the 2 GiB cap (`docs/STATE.md` has the numbers to beat);
+- which image has been booted, how far it got, and what is still untested — see
+  `docs/STATE.md` and `docs/boot-proof/README.md`.
 
 If this document contradicts the code, **the code wins**, and you should fix this
 document in the same commit.

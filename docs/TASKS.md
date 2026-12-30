@@ -9,18 +9,23 @@ If you cannot tell, you have not finished.
 
 ## TASK-1 — HUMAN: boot the ISO and report
 
-- [ ] Blocked on a person, not on the agent.
+- [ ] First QEMU boot done; hardware, installer and several paths still open.
+
+A first boot was done on 2026-12-30 in QEMU/KVM and recorded in
+`docs/boot-proof/README.md`: the full 2026.12.30 image reached the live Plasma 6
+Wayland desktop, showed Halcora's first-run dialog and applied the Windows
+layout. It did not test the installer, installed-system reboot, UEFI, the lite
+image, the macOS layout, network, sound or real hardware. The booted image also
+predated the branding, Kvantum and theme-rewrite fixes now in the tree, so the
+rebuilt image needs a fresh boot.
 
 Give the human `docs/TESTING.md` and wait. On Windows, the easiest route is
 `Halcora.exe` (or `Halcora-VM.ps1` if it will not start), described in
 `windows/README.md`; it runs the ISO in a QEMU window without touching the
-Windows disk. Do not guess at results, and do not
-"pre-emptively fix" things you suspect might be wrong: the first boot report is
-the most valuable data this project will ever get, and changes made before it
-arrive contaminate it.
+Windows disk. Report what was actually seen; do not guess at results.
 
-**Done looks like:** a human message containing a filled-in copy of the report
-template from `docs/TESTING.md`.
+**Done looks like:** a filled-in report covering real hardware, the installer
+and the untested paths above, plus a re-boot of the rebuilt image.
 
 **Agent action while waiting:** only TASK-2.
 
@@ -42,9 +47,10 @@ JSON or SVG that does not load, a package the image names that does not exist.
 
 ## TASK-3 — AGENT: fix the first thing the boot report says is broken
 
-- [ ] Waiting on TASK-1.
+- [ ] First known boot problem: KDE's Welcome Center covered Halcora's dialog.
+  Open, not fixed.
 
-Read the human's report. Fix **one** problem: the first one, the earliest in the
+Read the latest report. Fix **one** problem: the first one, the earliest in the
 boot sequence. Do not fix three at once; if the second fix is wrong you will not
 know which change caused what.
 
@@ -57,8 +63,8 @@ re-test the same thing.
 
 ## TASK-4 — AGENT: verify the two layout packages
 
-- [ ] PKGBUILDs written and built in CI (2026-12-27); never booted or tried on a
-  desktop. Merged to `main` in `8767d41`.
+- [ ] PKGBUILDs built in CI; Windows layout applied in the 2026-12-30 QEMU
+  boot, macOS layout untested. Merged to `main` in `8767d41`.
 
 Write the PKGBUILDs that `packages/README.md` describes:
 
@@ -73,8 +79,10 @@ its flags.
 **Done looks like:** `makepkg` builds both packages, and
 `plasma-apply-lookandfeel --list` on a Plasma 6 desktop shows
 `org.halcora.lookandfeel.win` and `.macos`, and each layout looks right when
-applied. The build now happens in CI on every ISO run; the desktop check has
-not happened.
+applied. The build happens in CI on every ISO run. The Windows layout applied
+in the first QEMU boot; the macOS layout and post-fix layout packages have not
+been tried on a desktop. Both now use the section-scoped
+`scripts/rewrite-lookandfeel-defaults` helper and select `widgetStyle=kvantum`.
 
 **Built since:** icon themes, cursors, defaults, first-run, migrate, layout,
 branding and the first-run dialog all exist as packages, and the ISO workflow
@@ -100,29 +108,37 @@ never run makes the next failure harder to attribute, not easier.
 
 ## TASK-6 — the HyperOS theme
 
-- [ ] Palette, decoration, Kvantum config and Plasma style recolour written; not
-  verified on a desktop.
+- [ ] Palette, decoration, Kvantum theme and partial Plasma style recolour
+  written and verified against the pinned tree; not confirmed visually on a
+  desktop.
 
 The only authored design work. Fork Fluent-kde's geometry, recolour to the
 HyperOS palette, Inter as the UI face. `docs/DESIGN.md` has the rules and
 `docs/DECISIONS.md` ADR-4 has the reasoning.
 
-**Done so far:** the palette, the window decoration and the Kvantum config, plus
-a Plasma style recolour that decompresses each `.svgz`, remaps the colours and
-recompresses it — and **skips the style with a build-log note if nothing
-matched**, because those literals have never been read and an unmodified copy
-would look like a finished theme.
+**Done so far:** the palette, the window decoration, recoloured light and dark
+Kvantum configs/SVGs, a global `/etc/xdg/Kvantum/kvantum.kvconfig` selecting
+`HalcoraHyperOS`, `kvantum` added to both package lists and as a dependency,
+and a Plasma style recolour. Running the exact `package()` logic against pinned
+Fluent-kde (`44794f2`) matched 79 of 120 `.svgz` files and changed the accent in
+69 (`#3daee9 -> #3482FF`); the old map touched only 14 files and left Breeze's
+accent in 69. The build fails if the accent matches zero files; it skips the
+style with a note only if no mapped literal matches at all. The real CI job log
+was not downloadable without auth, so this evidence comes from the pinned tree,
+not a build log.
 
-**Still open:** the Plasma style map has to be verified against a real build. If
-the map is wrong the style silently does not ship. That is one line in a build
-log, and it is the next thing to look for.
+**Still open:** visual confirmation on a booted image (the booted 2026.12.30
+image had the old map and no Kvantum package), the macOS layout, and the Breeze
+base colours (`#ffffff`, `#31363b`, `#666666`, `#eff0f1`, `#fcfcfc`) and 41
+untouched `.svgz` files that make this a partial recolour. Kvantum's SVG shapes
+are still Fluent's. The Welcome Center covering the first-run dialog is a
+separate open boot bug.
 
 **Read this before touching the recolour.** Fluent-kde's Plasma style is not
 plain SVG: the files under `plasma/desktoptheme/Fluent/` (note: `Fluent`, not
 `Fluent-dark` — that name is created by the installer) are `.svgz`, i.e. gzipped.
-A `sed` over them matches nothing. The map currently guesses that the style uses
-the same palette as the Kvantum config, which was read. Verify it rather than
-extending the guess.
+A `sed` over them matches nothing. The current map was checked against the
+pinned tree; re-check it when bumping Fluent-kde rather than guessing.
 
 **Honest expectation:** it will look like recoloured Fluent long before it looks
 like HyperOS. That is expected. Do not stall the queue waiting for beauty.
@@ -144,7 +160,9 @@ exist:
   offers Xiaomi's MiSans page. It writes its marker before asking.
 
 **Still missing:** `chwd` in the installer, and any evidence that the proprietary
-driver loads on the RTX 2060. `docs/DECISIONS.md` ADR-8 and ADR-16.
+driver loads on the RTX 2060. `docs/DECISIONS.md` ADR-8 and ADR-16. The
+first-run dialog did appear and run in the 2026-12-30 QEMU boot; KDE's Welcome
+Center covered it until closed.
 
 ---
 

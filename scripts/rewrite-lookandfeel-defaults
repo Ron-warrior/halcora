@@ -1,0 +1,77 @@
+#!/bin/sh
+# rewrite-lookandfeel-defaults — point a Plasma Global Theme's desktop-theme
+# name at HalcoraHyperOS, without touching any other key.
+#
+# Plasma's contents/defaults is KConfig: [section] headers followed by keys.
+# Upstream currently has one lowercase name= key under [plasmarc][Theme], but a
+# blanket `sed 's/^name=.*/...'` would corrupt any other lowercase name= key in
+# any other group. This helper rewrites only that one key, leaves every other
+# line byte-for-byte alone, and fails if the target is missing or ambiguous.
+#
+# Usage: rewrite-lookandfeel-defaults FILE THEME-NAME
+set -eu
+
+usage() {
+    printf 'usage: %s FILE THEME-NAME\n' "${0##*/}" >&2
+    exit 2
+}
+
+[ "$#" -eq 2 ] || usage
+file=$1
+theme=$2
+
+case $theme in
+    '' | *[!A-Za-z0-9._-]*)
+        printf 'ERROR: invalid theme name: %s\n' "$theme" >&2
+        exit 2
+        ;;
+esac
+
+if [ ! -f "$file" ]; then
+    printf 'ERROR: no such file: %s\n' "$file" >&2
+    exit 1
+fi
+
+tmp=$(mktemp "${TMPDIR:-/tmp}/halcora-lookandfeel.XXXXXX")
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+status=0
+awk -v theme="$theme" '
+    BEGIN { in_theme = 0; found = 0 }
+    /^\[/ {
+        in_theme = ($0 == "[plasmarc][Theme]") ? 1 : 0
+        print
+        next
+    }
+    in_theme && /^name=/ {
+        found++
+        print "name=" theme
+        next
+    }
+    { print }
+    END {
+        if (found == 0) exit 3
+        if (found > 1) exit 4
+    }
+' "$file" >"$tmp" || status=$?
+
+case $status in
+    0) ;;
+    3)
+        printf 'ERROR: %s has no name= key under [plasmarc][Theme]\n' "$file" >&2
+        printf 'Upstream likely renamed the group. Fix the rewrite, not this check.\n' >&2
+        exit 1
+        ;;
+    4)
+        printf 'ERROR: %s has more than one name= key under [plasmarc][Theme]\n' "$file" >&2
+        exit 1
+        ;;
+    *)
+        printf 'ERROR: could not read %s\n' "$file" >&2
+        exit 1
+        ;;
+esac
+
+# Overwrite in place so the file keeps its mode and ownership. The original is
+# untouched unless the awk pass above succeeded.
+cat "$tmp" >"$file"

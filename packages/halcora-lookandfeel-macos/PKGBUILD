@@ -7,6 +7,7 @@
 # renamed to Halcora's own id. Both are explained there and in that file.
 #
 # Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
+# The 2026.12.30 boot test used the Windows layout only.
 
 pkgname=halcora-lookandfeel-macos
 pkgver=20260807.cf4df59
@@ -18,9 +19,11 @@ license=('GPL-3.0-or-later')
 # The icon theme is a hard dependency for the same reason as the Windows layout:
 # the Global Theme names Theme=WhiteSur-dark.
 depends=('plasma-workspace' 'halcora-icons-whitesur' 'halcora-theme-hyperos')
+# kvantum is not optional: this Global Theme sets widgetStyle=kvantum, and
+# halcora-theme-hyperos (a hard dependency of this package) pulls kvantum in and
+# selects the HalcoraHyperOS Kvantum theme globally.
 optdepends=(
   'kwin: Aurorae window decorations, which put the buttons on the left'
-  'kvantum: the Kvantum widget style the theme sets for Qt applications'
 )
 # Alias spelled as the upstream repository, because it is also the checkout
 # directory makepkg uses.
@@ -82,20 +85,36 @@ package() {
 
   # This layout keeps WhiteSur's window decoration — its geometry is built for
   # buttons on the left — but takes the HyperOS desktop theme, which is the
-  # surface both layouts are meant to share.
-  sed -i 's/^name=.*/name=HalcoraHyperOS/' "$lf/contents/defaults"
+  # surface both layouts are meant to share. Only the name= key under
+  # [plasmarc][Theme] is changed; the helper leaves every other name= key alone.
+  bash "$startdir/../../scripts/rewrite-lookandfeel-defaults" \
+    "$lf/contents/defaults" HalcoraHyperOS
 
-  # Assertions, because every sed above is silent when it matches nothing and an
-  # unchanged layout still builds. That failure mode looks like "the theme did
-  # not apply" and costs a session to find.
+  # Upstream's Global Theme forces the dark Qt widget style
+  # (widgetStyle=kvantum-dark). Halcora's default colour scheme is light and
+  # the ColorScheme line above is stripped, so the dark variant would clash.
+  # Select the light Kvantum style instead; the Kvantum theme name itself comes
+  # from halcora-theme-hyperos's /etc/xdg/Kvantum/kvantum.kvconfig.
+  sed -i 's/^widgetStyle=kvantum-dark$/widgetStyle=kvantum/' \
+    "$lf/contents/defaults"
+
+  # Assertions, because every rewrite above is silent when it matches nothing
+  # and an unchanged layout still builds. That failure mode looks like "the
+  # theme did not apply" and costs a session to find.
   local defaults="$lf/contents/defaults"
   if grep -q '^ColorScheme=' "$defaults" || grep -q '^cursorTheme=' "$defaults"; then
     printf 'ERROR: %s still sets a colour scheme or cursor theme\n' "$defaults" >&2
     return 1
   fi
-  if ! grep -q '^name=HalcoraHyperOS$' "$defaults"; then
-    printf 'ERROR: %s does not name the HalcoraHyperOS desktop theme\n' "$defaults" >&2
-    printf 'Upstream likely renamed the [plasmarc][Theme] key. Fix the sed, not this check.\n' >&2
+  if ! grep -q '^name=HalcoraHyperOS$' "$defaults" \
+     || [ "$(grep -c '^name=HalcoraHyperOS$' "$defaults" || true)" -ne 1 ]; then
+    printf 'ERROR: %s does not have exactly one name=HalcoraHyperOS line\n' "$defaults" >&2
+    printf 'Upstream likely renamed the [plasmarc][Theme] key. Fix the rewrite, not this check.\n' >&2
+    return 1
+  fi
+  if ! grep -q '^widgetStyle=kvantum$' "$defaults" \
+     || grep -q '^widgetStyle=kvantum-dark$' "$defaults"; then
+    printf 'ERROR: %s does not select the light Kvantum widget style\n' "$defaults" >&2
     return 1
   fi
 

@@ -48,7 +48,10 @@ HyperOS is a warm, slightly desaturated light surface with a vivid blue accent,
 plus a dark scheme that is a genuine redesign rather than an inversion. The
 implementation rule is that the palette lives **only** in
 `halcora-theme-hyperos`'s colour schemes and Plasma Style SVGs — nowhere else, so
-the macOS layout can adopt it without touching layout code.
+the macOS layout can adopt it without touching layout code. The Plasma style
+recolour is partial: on the pinned Fluent-kde tree it remaps the accent in 69 of
+120 `.svgz` files and leaves Breeze base colours in others. Do not describe the
+surface as fully HyperOS-coloured yet.
 
 ## Component mapping, layout by layout
 
@@ -111,7 +114,9 @@ minimum (two per layout, light and dark).
 
 Two exist, in `packages/halcora-branding/wallpapers/`: `halcora-light.svg` and
 `halcora-dark.svg`. They are vector, so they re-render at any resolution and can
-be edited as text. They ship in the `halcora-branding` package, which is built in
-CI but deliberately not in the image yet. The other four are layout-specific and
-there is nothing yet to differentiate them by, so they wait for the layouts to
-actually be visible.
+be edited as text. They ship in `halcora-branding`, which is installed in the
+image. The first QEMU boot (2026-12-30) predated branding and showed a plain
+white desktop; automatic wallpaper selection after a layout switch and the
+Plasma wallpaper-package metadata are not yet verified. The other four are
+layout-specific and there is nothing yet to differentiate them by, so they wait
+for the layouts to actually be visible.

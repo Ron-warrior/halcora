@@ -43,8 +43,13 @@ already in this repository. `halcora-cursors-whitesur` is the exception: it
 rasterises SVGs with `rsvg-convert` and packs them with `xcursorgen`.
 
 **Status:** all eleven recipes exist on `main` and were built by the ISO workflow
-in CI on 2026-12-27 (run 16, `e13c4f4`). Ten are installed in the published
-prealpha images; none has been booted or tried on a real desktop.
+in CI. All eleven are installed in images built from the current tree,
+including `halcora-branding`. The full 2026.12.30 image (built from `3657967`,
+before branding and Kvantum were added) booted in QEMU/KVM to the live Plasma 6
+Wayland desktop on 2026-12-30 and applied the Windows layout; see
+`docs/boot-proof/README.md`. The installer has never run, the macOS layout, lite
+image and UEFI path are untested, and the image with the current theme fixes
+has not been re-booted.
 
 - `halcora-lookandfeel-win` — Windows layout, wrapping `Fluent-kde` (`44794f2`).
   Renamed to `org.halcora.lookandfeel.win` so the switcher names a layout, not
@@ -53,12 +58,19 @@ prealpha images; none has been booted or tried on a real desktop.
   Renamed to `org.halcora.lookandfeel.macos`.
 - `halcora-layout` — installs `scripts/halcora-layout`; depends on both layouts.
 - `halcora-theme-hyperos` — the palette and the parts of the surface that exist:
-  two colour schemes, a recoloured Aurorae decoration, a recoloured Kvantum
-  config, and a Plasma style recolour that skips itself with a build-log note if
-  no colour literal matched. The Kvantum SVG shapes are still Fluent's.
+  two colour schemes, a recoloured Aurorae decoration, recoloured light and dark
+  Kvantum configs with a global `/etc/xdg/Kvantum/kvantum.kvconfig` selecting
+  `HalcoraHyperOS`, and a partial Plasma style recolour. The Plasma style map was
+  checked against the pinned Fluent-kde tree: 79 of 120 `.svgz` files match and
+  the accent changes in 69; the build fails if no accent file matches. Breeze
+  base colours remain and 41 files are untouched. The Kvantum SVG shapes are
+  still Fluent's. The package depends on `kvantum`, which is in both image
+  package lists.
 - `halcora-branding` — `os-release`, Calamares branding with a placeholder mark,
   two authored vector wallpapers (also a Plasma wallpaper package) and the
-  store's featured listing. Built in CI, deliberately not in the image.
+  store's featured listing at `/usr/share/discover/featuredurlrc`. Installed in
+  the image; the store listing has not yet been loaded in Discover and
+  automatic wallpaper selection is unverified.
 - `halcora-defaults` — `/etc/skel/.config/kdeglobals`: the HyperOS light palette
   and double-click.
 - `halcora-icons-fluent`, `halcora-icons-whitesur` — the icon themes the two
@@ -79,6 +91,9 @@ This should stay small. If it grows past a few hundred lines outside
   `plasma-apply-lookandfeel` call, one KWin reconfigure.
 - `scripts/fetch-themes.sh` — resolves upstream commits so packages pin rather
   than track. Build-time only, never shipped.
+- `scripts/rewrite-lookandfeel-defaults` — rewrites only the `name=` key under
+  `[plasmarc][Theme]` in a Global Theme's `contents/defaults`, and fails if the
+  group or key is missing or duplicated. Used by both layout PKGBUILDs.
 - `iso/overlay/usr/local/bin/halcora-install` and `halcora-installer` — the
   installer and the Konsole/pkexec launcher around it (ADR-17). Partitions,
   unpacks the squashfs, creates the user, installs GRUB, removes live leftovers.
@@ -105,7 +120,10 @@ This should stay small. If it grows past a few hundred lines outside
 - **Skin judgement** happens on bare metal, on the target machine. Blur-heavy
   UI in a VM on virtio-gpu misrepresents the design.
 - **Image and installer** are tested in QEMU (`run_archiso -i`, or `mkosi vm`
-  for quick rootfs iteration).
+  for quick rootfs iteration). The first QEMU/KVM boot on 2026-12-30 used BIOS
+  syslinux, no disk and no NIC; the recipe and screenshots are in
+  `docs/boot-proof/README.md`. UEFI, lite, macOS layout, network, sound and the
+  installer are still untested.
 - **GPU-accelerated paths cannot be tested in the VM.** The i7-10700F has no
   integrated GPU, so passing the RTX 2060 through leaves the host with no
   display. Graphics is native-only.

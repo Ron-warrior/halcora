@@ -24,6 +24,11 @@ The pinning rule is the AnduinOS one: **never track a branch, always a commit.**
   unpinned helper repository.
 - **`vinceliuice/WhiteSur-gtk-theme`** — MIT. Makes GTK apps stop looking out of
   place under the macOS layout. Optional, but cheap and it closes a visible gap.
+- **`tsujan/Kvantum`** — GPL-3.0, Arch package `kvantum` (in both image package
+  lists). It draws the Qt widget style both layouts select. Halcora ships a
+  recoloured config under `/usr/share/Kvantum/HalcoraHyperOS` and selects it
+  through `/etc/xdg/Kvantum/kvantum.kvconfig`; the `.svg` shapes are still
+  Fluent's.
 
 ## Fonts
 
@@ -78,9 +83,11 @@ Calamares entries below remain as historical reference notes.
 - **KDE Discover** + `flatpak` + `packagekit-qt6` (which pulls `packagekit` and
   its real `libpk_backend_alpm.so` pacman backend). `appstream-qt` and
   `archlinux-appstream-data` arrive as hard dependencies.
-- **Curated storefront, zero code:** `/etc/xdg/featuredurlrc` with
+- **Curated storefront, zero code:** `/usr/share/discover/featuredurlrc` with
   `[Software] FeaturedListingURL=file:///usr/share/halcora/featured.json`,
-  shipped by `halcora-branding`. Schema reference:
+  shipped by `halcora-branding` (installed in the image; full tier only because
+  Discover is full-tier). Discover hard-codes that path. Not yet loaded in
+  Discover. Schema reference:
   `https://autoconfig.kde.org/discover/featured-5.9.json`.
 
 ## Migration

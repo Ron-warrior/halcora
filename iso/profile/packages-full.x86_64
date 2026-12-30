@@ -55,6 +55,8 @@ wireplumber
 # the extras are listed explicitly.
 plasma-meta
 sddm
+# Kvantum draws the Qt widget style both Halcora layouts select.
+kvantum
 xdg-user-dirs
 xdg-utils
 konsole

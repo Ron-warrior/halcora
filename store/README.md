@@ -1,17 +1,21 @@
 # store — the curated storefront
 
 KDE Discover already is the store. What we add is a featured listing: one JSON
-document and one configuration file, both shipped by `halcora-branding`, which is
-built in CI but deliberately not in the image yet. No code, no custom storefront.
+document and one configuration file, both shipped by `halcora-branding`, which
+is built in CI and installed in the image from this commit. No code, no custom
+storefront.
 
 ## The mechanism
 
 `halcora-branding` installs:
 
-- `/etc/xdg/featuredurlrc`:
+- `/usr/share/discover/featuredurlrc`:
 
       [Software]
       FeaturedListingURL=file:///usr/share/halcora/featured.json
+
+  Discover reads this exact path (`FeaturedModel.cpp` hard-codes it); it does
+  not read `/etc/xdg/featuredurlrc`.
 
 - `/usr/share/halcora/featured.json` — twelve `appstream://` ids chosen for
   recognisability: Firefox, Thunderbird, VLC, LibreOffice, GIMP, Kdenlive,
@@ -38,10 +42,11 @@ which is a content problem, not a code problem.
 
 ## Not verified
 
-`featured.json` and `featuredurlrc` exist, and the `Check` workflow verifies that
-the JSON parses and that every entry starts with `appstream://`. Nobody has
-loaded them in Discover, and `halcora-branding` is not in the image, so the
-listing is not active in the prealpha ISOs.
+`featured.json` and `featuredurlrc` exist, and the `Check` workflow verifies
+that the JSON parses and that every entry starts with `appstream://`. The files
+are installed by `halcora-branding` in the rebuilt image, but nobody has loaded
+the listing in Discover yet. The 2026.12.30 image that booted on 2026-12-30
+predated `halcora-branding`, so it had no store listing.
 
 The URL is `file:///usr/share/halcora/featured.json`, so no hosting is needed.
 That works only because the file ships with `halcora-branding`; if the list ever

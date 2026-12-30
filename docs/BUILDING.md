@@ -1,8 +1,9 @@
 # Building it
 
 The shortest path from this repository to a desktop you can look at. Every step
-below runs on a machine; CI runs the package and image builds, but no desktop
-result has been seen yet.
+below runs on a machine; CI runs the package and image builds. One full image
+has reached the live Plasma desktop in QEMU/KVM (`docs/boot-proof/README.md`),
+but the installer, hardware boot, UEFI, lite image and macOS layout are untested.
 
 Read `docs/STATE.md` first if you want to know what is verified. This page is
 purely mechanical.
@@ -29,31 +30,40 @@ likely failures, in order:
 - a `source` alias that does not match the directory the build `cd`s into — the
   alias must be spelled exactly like the upstream repository;
 - a tool a recipe declares in `makedepends` that the machine lacks;
-- the Plasma style recolour reporting that it matched nothing, which is a warning
-  and not a failure: the palette still installs.
+- the Plasma style recolour reporting that it matched nothing (a warning, not a
+  failure: the palette, decoration and Kvantum theme still install). If no file
+  contains the accent literal, the build fails instead of shipping an unaccented
+  style.
 
 ## 2. Build the image with those packages in it
 
     sudo HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
     sudo TIER=lite HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
 
-That adds a `[halcora]` stanza to the profile's `pacman.conf` and the ten
-non-branding `halcora-*` packages to its package list. CI always sets
-`HALCORA_REPO`; without it the image builds with stock Plasma and no Halcora
-packages at all. The output is `out/halcora-*.iso`. GitHub caps a release asset
-at 2 GiB, and the full image is already 1.85 GiB, so keep an eye on its size.
+That adds a `[halcora]` stanza to the profile's `pacman.conf` and all eleven
+Halcora packages, including `halcora-branding`, to its package list. CI always
+sets `HALCORA_REPO`; without it the image builds with stock Plasma and no
+Halcora packages at all. The output is `out/halcora-*.iso`. GitHub caps a
+release asset at 2 GiB. The 2026.12.30 full image was 1.85 GiB (about 150 MiB
+of headroom) before `kvantum` and `halcora-branding` were added, so check the
+new full ISO's size.
 
 ## 3. Boot it
 
 `docs/TESTING.md` is the protocol, including what to do when it does not boot and
-the four ways that can look.
+the four ways that can look. `docs/boot-proof/README.md` has a complete headless
+QEMU/KVM recipe and the first boot report (2026-12-30: BIOS syslinux, live
+desktop in about 85 seconds, first-run dialog, Windows layout applied, no
+installer run).
 
 Boot the USB stick. On UEFI there are two entries: the default one, and one
 marked **(NVIDIA)** which blacklists nouveau. Neither loads a proprietary driver
 yet, so the default is the one to use.
 
 At the first login a dialog asks one question: Windows layout or macOS layout.
-That is the whole of the design showing up at once.
+That is the whole of the design showing up at once. On the booted 2026.12.30
+image, KDE's Welcome Center opened in front of Halcora's dialog; that is a known
+bug.
 
 ## 4. Send back the report
 

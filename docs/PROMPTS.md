@@ -20,8 +20,9 @@ can read the repository and nothing else.
     been tested, and which task is next. Do not change any files yet.
 
     Rules you must keep to all session:
-    - You cannot build, boot or test anything. Never say something works. Say
-      what CI said and what I told you.
+    - Do not claim more than was actually run. Say what CI said, what the
+      recorded boot in docs/boot-proof showed, and what I told you. A QEMU boot
+      proves only what its screenshots and report show.
     - Do the first unfinished task in docs/TASKS.md only.
     - Keep main buildable. Half-finished work goes on a branch.
     - Read any file before editing it.
@@ -78,14 +79,18 @@ can read the repository and nothing else.
     Then, if the packages build, check that
     `plasma-apply-lookandfeel --list` shows both ids, and tell me what the
     desktop looks like with each layout applied. That report is worth more than
-    the packages themselves: it is the first time any of this has run.
+    the packages themselves: the theme packages have not yet been tried on a
+    real Plasma desktop (the Windows layout was applied in a QEMU boot of the
+    older 2026.12.30 image).
 
 ---
 
 ## Picking up the packages
 
-    The packages on main are built by CI on every ISO run, but have never been
-    booted in an image or tried on a real desktop. Read docs/STATE.md first.
+    The packages on main are built by CI on every ISO run. One full image
+    (2026.12.30, pre-fix) booted in QEMU and applied the Windows layout; the
+    installer, macOS layout, Kvantum/Plasma styling and current packages have
+    not been visually verified. Read docs/STATE.md first.
 
     `packages/install-existing-plasma.sh` has never been run on a real Plasma
     desktop. Say which you mean when you say "verified".

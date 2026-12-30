@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # build.sh — build every package into a local pacman repository.
 #
-# Not shipped, not trusted: it is the shortest path from "two PKGBUILDs" to "a
-# repository pacman can read", which is the last piece of phase 1. Nothing here
-# has been run; see the caveat at the bottom.
+# The ISO workflow runs this script on every image build, as an unprivileged
+# builder user with NODEPS=1; all eleven packages build there. No package has
+# been booted or tried on a real Plasma desktop yet.
 #
 # Usage, on Arch, as a normal user:
 #
@@ -69,8 +69,6 @@ repo-add --remove "$repo/halcora.db.tar.gz" "$repo"/*.pkg.tar.zst
 printf '==> done\n'
 ls -1 "$repo"
 
-# The caveat, in the one place a person will actually read it:
-#
-#   Neither PKGBUILD has ever been run. Upstream's install.sh was read to write
-#   them, which is not the same as a successful build. Expect the first run to
-#   fail somewhere and to say where — that message is the point.
+# CI runs this script as an unprivileged `builder` user with NODEPS=1, because
+# the halcora-* dependencies are built in the same run. A local run with full
+# dependency resolution has not been tried; if it fails, makepkg says where.

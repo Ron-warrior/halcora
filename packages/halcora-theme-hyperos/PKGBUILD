@@ -1,7 +1,7 @@
 # Maintainer: Halcora <noreply@github.com/Ron-warrior>
 #
-# The HyperOS surface: colour schemes, window decoration, Kvantum config and a
-# best-effort Plasma style recolour.
+# The HyperOS surface: colour schemes, window decoration, Kvantum theme and a
+# Plasma style recolour.
 #
 # docs/DESIGN.md says the palette lives only here, so that both layouts wear it
 # without either layout package carrying a colour. That is why the layout
@@ -9,14 +9,19 @@
 # the schemes instead.
 #
 # Scope, stated plainly: this installs the palette, a recoloured Aurorae window
-# decoration, a recoloured Kvantum config, and a Plasma style recolour that
-# decompresses Fluent's .svgz files and remaps colour literals. The Plasma style
-# literals have never been read, so if no file matches the map the style is
-# skipped with a build-log note rather than shipped in Fluent's colours. The
-# Kvantum .svg shapes are still Fluent's, so Qt widget shapes keep its shading.
-# None of this has been seen on a real desktop.
+# decoration, a recoloured light/dark Kvantum config pair, a global Kvantum
+# default that selects HalcoraHyperOS, and a Plasma style recolour that
+# decompresses Fluent's .svgz files and remaps colour literals. The Plasma map
+# was checked against the pinned Fluent-kde tree: 120 .svgz files, 79 contain a
+# mapped literal, and 69 contain the Breeze accent #3daee9 mapped to Halcora's
+# #3482FF. If no file matches, or the accent never matches, the style is not
+# shipped under the Halcora name. The Kvantum .svg shapes are still Fluent's, so
+# Qt widget shapes keep its shading. None of this has been seen on a real
+# desktop.
 #
-# Built in CI by the ISO workflow (2026-12-27); never booted.
+# Built in CI by the ISO workflow (2026-12-27). The 2026.12.30 live image
+# booted and applied the Windows layout, but it predated the Kvantum and
+# recolour changes here; those have not been seen on a desktop yet.
 
 pkgname=halcora-theme-hyperos
 pkgver=0.1.0
@@ -25,7 +30,9 @@ pkgdesc='Halcora HyperOS palette, window decoration, Kvantum config and Plasma s
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')
-depends=('plasma-workspace')
+# kvantum is a real dependency: both Global Themes select widgetStyle=kvantum,
+# and this package installs the selected Kvantum theme and its global default.
+depends=('plasma-workspace' 'kvantum')
 optdepends=('kwin: the Aurorae window decoration installed here')
 source=("Fluent-kde::git+https://github.com/vinceliuice/Fluent-kde.git#commit=44794f29c89de994b0179aebabd2f5776c90d236")
 sha256sums=('SKIP')
@@ -76,7 +83,12 @@ package() {
   # Kvantum, for Qt applications. Its palette lives in the .kvconfig, whose
   # GeneralColors section was read from upstream rather than guessed:
   # highlight #0078D4, text #444444, link #0057AE, visited #E040FB, and the
-  # window/base/button greys. Those are what are remapped here.
+  # window/base/button greys. Those are what is remapped here.
+  #
+  # Both the light and dark configs are recoloured. Kvantum looks for
+  # <name>Dark.kvconfig and <name>Dark.svg inside the same <name>/ directory when
+  # the style key is kvantum-dark, so the dark files must carry the HalcoraHyperOS
+  # names too; renaming only the SVG leaves the dark variant without its palette.
   #
   # Honest limit: this changes the configurable colours — accent, text, links,
   # surfaces. Kvantum also draws widget elements from its .svg, whose greys are
@@ -100,23 +112,35 @@ package() {
     -e 's/#242424/#1C1C1E/g' \
     -e 's/#0057AE/#3482FF/g' \
     -e 's/#E040FB/#7A5AF6/g' \
-    "$kv/Fluent.kvconfig"
+    "$kv/Fluent.kvconfig" "$kv/FluentDark.kvconfig"
   mv "$kv/Fluent.kvconfig" "$kv/HalcoraHyperOS.kvconfig"
-  # Kvantum requires the .svg to share the directory's name.
-  if [ -f "$kv/Fluent.svg" ]; then
-    mv "$kv/Fluent.svg" "$kv/HalcoraHyperOS.svg"
-  fi
-  if [ -f "$kv/FluentDark.svg" ]; then
-    mv "$kv/FluentDark.svg" "$kv/HalcoraHyperOSDark.svg"
-  fi
+  mv "$kv/FluentDark.kvconfig" "$kv/HalcoraHyperOSDark.kvconfig"
+  # Kvantum requires the .svg files to share the directory's name convention.
+  mv "$kv/Fluent.svg" "$kv/HalcoraHyperOS.svg"
+  mv "$kv/FluentDark.svg" "$kv/HalcoraHyperOSDark.svg"
 
   # Same assertion as the decoration: the accent is the one colour that must have
   # changed, and a silent no-op here means Qt applications keep Fluent's blue.
-  if ! grep -q '#3482FF' "$kv/HalcoraHyperOS.kvconfig"; then
-    printf 'ERROR: the Kvantum config has no #3482FF; the recolour matched nothing\n' >&2
-    printf 'Upstream likely changed its GeneralColors values. Fix the sed, not this check.\n' >&2
-    return 1
-  fi
+  local kvconfig
+  for kvconfig in HalcoraHyperOS HalcoraHyperOSDark; do
+    if [ ! -f "$kv/$kvconfig.kvconfig" ] || [ ! -f "$kv/$kvconfig.svg" ]; then
+      printf 'ERROR: the Kvantum theme is missing %s.kvconfig or %s.svg\n' \
+        "$kvconfig" "$kvconfig" >&2
+      return 1
+    fi
+    if ! grep -q '#3482FF' "$kv/$kvconfig.kvconfig"; then
+      printf 'ERROR: %s has no #3482FF; the recolour matched nothing\n' "$kvconfig" >&2
+      printf 'Upstream likely changed its GeneralColors values. Fix the sed, not this check.\n' >&2
+      return 1
+    fi
+  done
+
+  # Kvantum reads ~/.config/Kvantum/kvantum.kvconfig first, then falls back to
+  # the XDG config dirs. A global default makes widgetStyle=kvantum resolve to
+  # HalcoraHyperOS for the live account and for new accounts alike. A user can
+  # still override it in their own kvantum.kvconfig.
+  install -Dm644 "$startdir/kvantum.kvconfig" \
+    "$pkgdir/etc/xdg/Kvantum/kvantum.kvconfig"
 
   # The Plasma style: the shapes of panels, menus and popups.
   #
@@ -124,16 +148,18 @@ package() {
   # a naive recolour would ship Fluent's colours under our name. Each is
   # decompressed, recoloured and recompressed.
   #
-  # The colour literals inside them have never been read, which is the one thing
-  # this package cannot verify from the repository. So it verifies itself instead:
-  # if not a single file contained a mapped colour, the style is not installed and
-  # the build log says why. Shipping an unmodified copy would be worse than
-  # shipping nothing, because it would look like the theme had been applied.
+  # The map was checked against the pinned Fluent-kde tree: its .svgz files use
+  # Breeze's #3daee9 accent (69 files), #3daee6 and #93cee9 hover blues, and
+  # #f5f5f5 / #F2F2F2 light surfaces. The old #0078D4 / #444444 / #0057AE
+  # literals do not occur there, so they stay only as harmless extra mappings.
+  # If nothing matches, or the accents never match, the style is not shipped
+  # under the Halcora name. Shipping an unmodified copy would look like the
+  # theme had been applied.
   install -d "$pkgdir/usr/share/plasma/desktoptheme"
   local st="$pkgdir/usr/share/plasma/desktoptheme/HalcoraHyperOS"
   cp -a "$srcdir/Fluent-kde/plasma/desktoptheme/Fluent" "$st"
 
-  local changed=0 svg
+  local changed=0 accents=0 svg
   while IFS= read -r svgz; do
     svg="$srcdir/recolour.svg"
     # A file that is not actually gzip would abort the build under errexit.
@@ -144,17 +170,28 @@ package() {
       rm -f "$svg"
       continue
     fi
-    if grep -qiE '#0078D4|#444444|#F5F5F5|#f2f2f2|#0057AE' "$svg"; then
+    if grep -qiE '#f5f5f5|#f2f2f2|#3daee9|#3daee6|#93cee9|#0078d4|#444444|#0057ae' "$svg"; then
       sed -i \
         -e 's/#F5F5F5/#F7F7FA/g' \
         -e 's/#f5f5f5/#f7f7fa/g' \
+        -e 's/#F2F2F2/#F2F2F6/g' \
         -e 's/#f2f2f2/#F2F2F6/g' \
+        -e 's/#3DAEE9/#3482FF/g' \
+        -e 's/#3daee9/#3482ff/g' \
+        -e 's/#3DAEE6/#5A9AFF/g' \
+        -e 's/#3daee6/#5a9aff/g' \
+        -e 's/#93CEE9/#5A9AFF/g' \
+        -e 's/#93cee9/#5a9aff/g' \
         -e 's/#0078D4/#3482FF/g' \
         -e 's/#0078d4/#3482ff/g' \
         -e 's/#444444/#1C1C1E/g' \
         -e 's/#0057AE/#3482FF/g' \
+        -e 's/#0057ae/#3482ff/g' \
         "$svg"
       changed=$((changed + 1))
+      if grep -qi '#3482ff' "$svg"; then
+        accents=$((accents + 1))
+      fi
     fi
     gzip -c "$svg" >"$svgz"
     rm -f "$svg"
@@ -166,11 +203,18 @@ EOF
     rm -rf "$st"
     printf '\n'
     printf 'NOTE: the Plasma style was NOT installed.\n'
-    printf 'No Fluent style file contained any of the colours this package maps.\n'
-    printf 'The literals in those .svgz files have never been read; until someone\n'
-    printf 'decompresses one and corrects the map in this PKGBUILD, shipping the\n'
+    printf 'No Fluent style file contained any of the colour literals this package maps.\n'
+    printf 'The map was verified against the pinned Fluent-kde tree, so this means\n'
+    printf 'upstream changed its literals. Fix the map in this PKGBUILD; shipping the\n'
     printf 'style unmodified would put Fluent colours under the Halcora name.\n'
-    printf 'The palette, decoration and Kvantum config are installed as normal.\n\n'
+    printf 'The palette, decoration and Kvantum theme are installed as normal.\n\n'
+  elif [ "$accents" -eq 0 ]; then
+    rm -rf "$st"
+    printf 'ERROR: the Plasma style accent did not match any Fluent .svgz file.\n' >&2
+    printf 'The pinned tree has #3daee9 in 69 files. Upstream likely changed the\n' >&2
+    printf 'accent literal; fix the map in this PKGBUILD rather than shipping an\n' >&2
+    printf 'unaccented style.\n' >&2
+    return 1
   else
     sed -i -e 's/^Name=.*/Name=HalcoraHyperOS/' \
       -e 's/^X-KDE-PluginInfo-Name=.*/X-KDE-PluginInfo-Name=HalcoraHyperOS/' \

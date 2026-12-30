@@ -15,7 +15,9 @@
 #      scripts/halcora-layout names a layout instead of naming an upstream
 #      theme. That is what lets the upstream theme be swapped later.
 #
-# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
+# Built in CI by the ISO workflow (2026-12-27). The 2026.12.30 live image
+# booted and applied this layout in QEMU; the section-scoped rewrite and
+# Kvantum changes here have not been re-booted yet.
 
 pkgname=halcora-lookandfeel-win
 pkgver=20251110.44794f2
@@ -28,9 +30,11 @@ license=('GPL-3.0-or-later')
 # Theme=Fluent-dark, and a theme that points at an absent icon set is the failure
 # this package was written to fix.
 depends=('plasma-workspace' 'halcora-icons-fluent' 'halcora-theme-hyperos')
+# kvantum is not optional: this Global Theme sets widgetStyle=kvantum, and
+# halcora-theme-hyperos (a hard dependency of this package) pulls kvantum in and
+# selects the HalcoraHyperOS Kvantum theme globally.
 optdepends=(
   'kwin: Aurorae window decorations, without which the buttons are stock'
-  'kvantum: the Kvantum widget style the theme sets for Qt applications'
 )
 # The source alias is deliberately spelled exactly like the upstream repository,
 # because it is also the directory makepkg checks the tree out into. A shorter or
@@ -121,23 +125,38 @@ package() {
     "$lf/contents/defaults"
 
   # Point the desktop theme (panels, menus, popups) at the HyperOS recolour too.
-  # This line lives under [plasmarc][Theme] and names Fluent's own style, which is
-  # the shape language DESIGN.md says HyperOS should own. If the recolour was
-  # skipped at build time — see halcora-theme-hyperos — Plasma falls back to
-  # Breeze rather than to nothing.
-  sed -i 's/^name=.*/name=HalcoraHyperOS/' "$lf/contents/defaults"
+  # Only the name= key under [plasmarc][Theme] is changed; the helper fails if
+  # that group or key is missing or ambiguous, and leaves every other name= key
+  # in the file untouched. If the Plasma style was skipped at build time — see
+  # halcora-theme-hyperos — Plasma falls back to Breeze rather than to nothing.
+  bash "$startdir/../../scripts/rewrite-lookandfeel-defaults" \
+    "$lf/contents/defaults" HalcoraHyperOS
 
-  # The seds above are silent when they match nothing, which is what an upstream
-  # rename looks like: the package still builds and the layout quietly keeps
-  # Fluent's palette, buttons and surface. Assert the result instead.
+  # Upstream's Global Theme forces the dark Qt widget style
+  # (widgetStyle=kvantum-dark). Halcora's default colour scheme is light and
+  # the ColorScheme line above is stripped, so the dark variant would clash.
+  # Select the light Kvantum style instead; the Kvantum theme name itself comes
+  # from halcora-theme-hyperos's /etc/xdg/Kvantum/kvantum.kvconfig.
+  sed -i 's/^widgetStyle=kvantum-dark$/widgetStyle=kvantum/' \
+    "$lf/contents/defaults"
+
+  # The rewrites above are silent when they match nothing, which is what an
+  # upstream rename looks like: the package still builds and the layout quietly
+  # keeps Fluent's palette, buttons and surface. Assert the result instead.
   local defaults="$lf/contents/defaults"
   if grep -q '^ColorScheme=' "$defaults" || grep -q '^cursorTheme=' "$defaults"; then
     printf 'ERROR: %s still sets a colour scheme or cursor theme\n' "$defaults" >&2
     return 1
   fi
-  if ! grep -q '^name=HalcoraHyperOS$' "$defaults"; then
-    printf 'ERROR: %s does not name the HalcoraHyperOS desktop theme\n' "$defaults" >&2
-    printf 'Upstream likely renamed the [plasmarc][Theme] key. Fix the sed, not this check.\n' >&2
+  if ! grep -q '^name=HalcoraHyperOS$' "$defaults" \
+     || [ "$(grep -c '^name=HalcoraHyperOS$' "$defaults" || true)" -ne 1 ]; then
+    printf 'ERROR: %s does not have exactly one name=HalcoraHyperOS line\n' "$defaults" >&2
+    printf 'Upstream likely renamed the [plasmarc][Theme] key. Fix the rewrite, not this check.\n' >&2
+    return 1
+  fi
+  if ! grep -q '^widgetStyle=kvantum$' "$defaults" \
+     || grep -q '^widgetStyle=kvantum-dark$' "$defaults"; then
+    printf 'ERROR: %s does not select the light Kvantum widget style\n' "$defaults" >&2
     return 1
   fi
   if ! grep -q '^theme=__aurorae__svg__HalcoraHyperOS$' "$defaults"; then

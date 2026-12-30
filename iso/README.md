@@ -13,7 +13,7 @@ copy of it. `build.sh` copies whatever `releng` ships with the installed
 - `profile/packages-full.x86_64` and `profile/packages-lite.x86_64` — the two
   package sets. The chosen list becomes the image's package list, and it is also
   the installed system's package set, because `halcora-install` unpacks the live
-  squashfs.
+  squashfs. Both lists now include `kvantum`.
 - `overlay/` — everything added to the live root: the `live` account
   (`sysusers.d`), SDDM autologin, the logind drop-in, the polkit rule, the
   installer launcher and the installer itself, the live user's `kdeglobals` and
@@ -45,38 +45,47 @@ packages into `/tmp/halcora-repo`, then passes that directory as `HALCORA_REPO`.
 The Halcora packages are not in the Arch repositories. With `HALCORA_REPO` set,
 `build.sh` adds a `[halcora]` repository to the profile's `pacman.conf` (build
 time only; it is not added to the installed system's `pacman.conf`) and appends
-ten packages to the image list:
+all eleven packages to the image list:
 
     halcora-theme-hyperos      halcora-defaults
     halcora-first-run          halcora-migrate
     halcora-icons-fluent       halcora-icons-whitesur
     halcora-cursors-whitesur   halcora-lookandfeel-win
     halcora-lookandfeel-macos  halcora-layout
+    halcora-branding
 
-`halcora-branding` is deliberately not in the image: it would replace
-`/etc/os-release` and ship wallpapers and placeholder branding before the first
-boot test. Without `HALCORA_REPO` the image builds with stock Plasma and no
-Halcora packages at all. CI sets it now: the last ISO build (2026-12-27, run 16,
-commit `e13c4f4`) built both tiers and all packages successfully.
+`halcora-branding` is included now: it installs `/etc/os-release`, the two
+vector wallpapers (also packed as a Plasma wallpaper package) and the store
+listing. Without `HALCORA_REPO` the image builds with stock Plasma and no Halcora
+packages at all. CI sets it now: the last ISO build (2026-12-30, run on
+`3657967`) built both tiers and all packages successfully. The first image to
+boot (also 2026-12-30, `3657967`) was built before branding and Kvantum were
+added, and is the subject of `docs/boot-proof/`.
 
-Nothing can be built or tested on the user's device, so **CI is the only real
-build host and the only real test loop.** An ISO that has not been through the
-workflow has not been built. No ISO has been booted by anyone.
+Nothing can be built or tested on the user's device, so **CI is the real build
+host**. An ISO that has not been through the workflow has not been built. One
+image has been booted: the full 2026.12.30 ISO in QEMU/KVM, to the live desktop
+and Windows layout. The rebuilt image from this commit has not been booted yet.
 
 ## Releases
 
 Every green ISO build on `main` publishes a GitHub release tagged `prealpha`,
 marked as a pre-release, carrying `halcora-full-*.iso`, `halcora-lite-*.iso` and
 `SHA256SUMS`. It is replaced on each successful build rather than accumulating
-versions, because a version number on an image nobody has booted would claim
-more than it has earned. The release job now deletes stale `.iso` assets before
-uploading; the `prealpha` release still listed ISOs from the November builds as
-of 2026-12-30 until the next ISO build runs.
+versions. The release job deletes stale `.iso` assets before uploading; the
+November ISOs are gone, and the release now carries only the current pair,
+`Halcora.exe` and `SHA256SUMS`.
 
 GitHub caps a release asset at 2 GiB. The workflow measures each ISO and fails
 with a plain message rather than letting the upload fail as an opaque 422. The
-2026.12.27 full image is 1,990,328,320 bytes (1.85 GiB), about 150 MiB under
-the cap; the lite image is 1,547,599,872 bytes (1.44 GiB).
+booted 2026.12.30 pair is: full `halcora-full-2026.12.30-x86_64.iso` —
+1,990,328,320 bytes (1.85 GiB), SHA-256
+`14cbc9a140c9471c3e042a20d93279b37d463a202abaccf366b8cae2cdc3227f`, about
+150 MiB under the cap; lite `halcora-lite-2026.12.30-x86_64.iso` —
+1,547,599,872 bytes (1.44 GiB), SHA-256
+`070bfc646912828fa122dc44a5892d1501e6ae716d4790ed358aa9cc75faa366`. The next
+build adds `kvantum` and `halcora-branding`, so CI must measure the full image
+again.
 
 ## Two tiers
 
@@ -89,10 +98,10 @@ tier names the image, so both can sit on one release.
   with Flatpak, Firefox, printing (CUPS), Bluetooth (BlueZ), Noto emoji fonts
   and the JACK layer.
 - **`packages-lite.x86_64`** — a budget laptop: 4 GB, two cores, integrated
-  graphics. The same Plasma desktop, theme, layouts and installer, without
-  Discover, Flatpak, Firefox, CUPS, BlueZ, the extra KDE apps (Gwenview, Okular,
-  KCalc), Noto emoji and JACK. Dolphin, Kate, Ark and Konsole remain. Each
-  removal is a real loss; the file lists them and says why.
+  graphics. The same Plasma desktop, theme, layouts, Kvantum and installer,
+  without Discover, Flatpak, Firefox, CUPS, BlueZ, the extra KDE apps (Gwenview,
+  Okular, KCalc), Noto emoji and JACK. Dolphin, Kate, Ark and Konsole remain.
+  Each removal is a real loss; the file lists them and says why.
 
 Three tiers were asked for. The third — "runs in HTML on a Chromebook or a
 phone" — is not an image and cannot be: a browser cannot boot an ISO. What
@@ -107,12 +116,25 @@ tier a machine would get. It is a preview of a decision, not of the system.
 - Firefox, Dolphin, Kate, Ark, Gwenview, Okular, KCalc and Konsole in the full
   tier; the lite tier keeps Dolphin, Kate, Ark and Konsole and drops Discover,
   Flatpak, Firefox, printing and Bluetooth.
-- The ten Halcora packages listed above: HyperOS colour schemes, window
-  decoration, Kvantum config and Plasma style recolour, icons, cursors, both
-  layouts, the layout switcher, the first-run dialog, the new-account defaults
-  and the importer. At the first live login, `halcora-first-run` asks: Windows
-  layout or macOS layout? (The Kvantum application itself is not in either
-  package list; the theme's Kvantum config is installed for when it is.)
+- **Kvantum** in both tiers. Both layouts select the light Kvantum widget style,
+  and `halcora-theme-hyperos` selects the `HalcoraHyperOS` theme through
+  `/etc/xdg/Kvantum/kvantum.kvconfig`. The theme ships recoloured light and dark
+  Kvantum configs and SVGs.
+- All eleven Halcora packages: HyperOS colour schemes, window decoration,
+  Kvantum theme and partial Plasma style recolour, icons, cursors, both layouts,
+  the layout switcher, the first-run dialog, the new-account defaults, the
+  importer and branding. `halcora-branding` installs `/etc/os-release`, two
+  vector wallpapers (loose SVGs plus a Plasma wallpaper package), placeholder
+  Calamares artwork and the store listing (`/usr/share/halcora/featured.json`
+  plus `/usr/share/discover/featuredurlrc`). archiso appends `IMAGE_ID` and
+  `IMAGE_VERSION` to the branding `/etc/os-release` at build time; this has not
+  been checked in a reboot with branding yet.
+- Both layouts use `scripts/rewrite-lookandfeel-defaults`, which rewrites only
+  the `name=` key under `[plasmarc][Theme]` and leaves other `name=` lines alone.
+- The Plasma style recolour map was verified against the pinned Fluent-kde tree
+  (not a CI log): 79 of 120 `.svgz` files match and the accent changes in 69.
+  It is partial: 41 files are untouched and Breeze base colours remain. The build
+  fails if the accent matches zero files. The booted image had the old map.
 - `halcora-install`, Halcora's own shell-script installer, started from
   **Install Halcora** in a Konsole window through pkexec. It asks for a disk and
   confirmation, partitions and formats it, unpacks the squashfs, creates the
@@ -125,23 +147,30 @@ tier a machine would get. It is a preview of a decision, not of the system.
 
 ## Known gaps
 
-1. **Nothing has been booted.** No step in this image has run on real hardware
-   or in a VM yet: not SDDM autologin, not the sysusers live account, not the
-   first-run dialog, not `halcora-install`, not the theme packages. CI success
-   means the image built, nothing more.
-2. **The installer is text prompts in a terminal.** It erases the named disk
+1. **Only the pre-fix image booted, and only in QEMU/KVM.** The full 2026.12.30
+   ISO reached the live Plasma 6 Wayland desktop in about 85 seconds, showed the
+   first-run dialog and applied the Windows layout. The installer was not run.
+   UEFI, the lite image, the macOS layout, network, sound and real hardware are
+   untested, and the rebuilt image with branding, Kvantum and the new theme
+   rewrites has not been booted.
+2. **KDE's Welcome Center covers Halcora's first-run dialog.** It opened in
+   front of the dialog on the first boot. A new user must close it to see
+   Halcora's question. Not fixed yet.
+3. **The desktop background was plain white after the Windows layout applied.**
+   The booted image predated `halcora-branding`. The rebuilt image adds
+   wallpapers, but automatic wallpaper selection after a layout switch is not
+   verified. The wallpaper package metadata is also unverified.
+4. **The installer is text prompts in a terminal.** It erases the named disk
    after the user types the name again. It is erase-disk only and has never
-   completed an install. A graphical installer is a later job.
-3. **No NVIDIA driver in the image.** The live session uses nouveau; the second
+   completed or started an install. A graphical installer is a later job.
+5. **No NVIDIA driver in the image.** The live session uses nouveau; the second
    UEFI boot entry only blacklists nouveau (ADR-8, ADR-16). No driver is
    installed at install time.
-4. **No install-alongside.** A test machine holding another operating system is
+6. **No install-alongside.** A test machine holding another operating system is
    at risk from a careless disk name.
-5. **The Plasma style recolour can silently skip.** `halcora-theme-hyperos`
-   decompresses Fluent's `.svgz` files, remaps its guessed colour literals, and
-   skips the style (with a build-log note) if nothing matched. That note is the
-   first thing to look for in a package build log.
-6. **`halcora-branding` is not in the image.** Wallpapers, the `/etc/os-release`
-   override and the placeholder branding files are packaged but excluded from
-   the image list.
-7. **The lite tier has no browser and no store** until the user installs one.
+7. **The Plasma style recolour is partial.** Breeze base colours and 41
+   untouched `.svgz` files remain. Kvantum's SVG shapes are still Fluent's.
+   Neither the Kvantum theme nor the recolour has been checked on screen yet.
+8. **The store listing has not been loaded in Discover.** The path is now the
+   one Discover reads, but it is untested, and the lite tier has no Discover.
+9. **The lite tier has no browser and no store** until the user installs one.
