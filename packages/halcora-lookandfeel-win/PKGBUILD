@@ -15,9 +15,12 @@
 #      scripts/halcora-layout names a layout instead of naming an upstream
 #      theme. That is what lets the upstream theme be swapped later.
 #
-# Built in CI by the ISO workflow (2026-12-27). The 2026.12.30 live image
-# booted and applied this layout in QEMU; the wallpaper rewrite added after
-# that boot has not been re-booted yet.
+# Built in CI by the ISO workflow. The 2026.12.30 live image booted and applied
+# this layout in QEMU; the wallpaper rewrite added after that boot was proved
+# in the next 2026.12.30 build. The layout also used Fluent's Plasma 5
+# splitdigitalclock plasmoid here, which Plasma 6.8 did not load, leaving the
+# taskbar clock without text; package() now rewrites the clock and show-desktop
+# plugins to Plasma's own widgets.
 
 pkgname=halcora-lookandfeel-win
 pkgver=20251110.44794f2
@@ -114,6 +117,31 @@ package() {
   bash "$startdir/../../scripts/rewrite-layout-wallpaper" "$layout"
   if ! grep -Fq 'file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg' "$layout"; then
     printf 'ERROR: %s does not select the Halcora wallpaper\n' "$layout" >&2
+    return 1
+  fi
+
+  # Fluent's layout builds the taskbar clock from its own
+  # org.kde.plasma.splitdigitalclock plasmoid. That is a Plasma 5 widget (it
+  # imports org.kde.kquickcontrolsaddons and PlasmaCore.DataSource "time"), and
+  # Plasma 6.8 does not load it, so the taskbar clock showed no text at
+  # 1280x800. Use Plasma's own digital clock and show-desktop widgets instead;
+  # the date/time keys (dateFormat, showDate, use24hFormat) are the same
+  # configuration names. Cantarell Light is not in the image either, so the
+  # font override goes with it.
+  sed -i \
+    -e 's/"plugin": "org.kde.plasma.splitdigitalclock"/"plugin": "org.kde.plasma.digitalclock"/' \
+    -e 's/"plugin": "org.kde.plasma.win7showdesktop"/"plugin": "org.kde.plasma.showdesktop"/' \
+    -e '/"fontFamily": "Cantarell Light",/d' \
+    -e '/"spinboxHorizontalPercentage": "35",/d' \
+    "$layout"
+  if ! grep -Fq '"plugin": "org.kde.plasma.digitalclock"' "$layout" \
+     || ! grep -Fq '"plugin": "org.kde.plasma.showdesktop"' "$layout"; then
+    printf 'ERROR: %s does not use Plasma 6 digitalclock/showdesktop\n' "$layout" >&2
+    printf 'Upstream likely renamed its clock or show-desktop plasmoid. Fix the rewrite.\n' >&2
+    return 1
+  fi
+  if grep -Eq 'splitdigitalclock|win7showdesktop' "$layout"; then
+    printf 'ERROR: %s still names a Plasma 5 plasmoid\n' "$layout" >&2
     return 1
   fi
 
