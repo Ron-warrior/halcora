@@ -10,18 +10,18 @@
 #
 # Scope, stated plainly: this installs the palette, a recoloured Aurorae window
 # decoration, a recoloured light/dark Kvantum config pair, a global Kvantum
-# default that selects HalcoraHyperOS, and a Plasma style recolour that
+# default that selects HalcoraHyperOS, and a complete Plasma style recolour that
 # decompresses Fluent's .svgz files and remaps colour literals. The Plasma map
-# was checked against the pinned Fluent-kde tree: 120 .svgz files, 79 contain a
-# mapped literal, and 69 contain the Breeze accent #3daee9 mapped to Halcora's
-# #3482FF. If no file matches, or the accent never matches, the style is not
-# shipped under the Halcora name. The Kvantum .svg shapes are still Fluent's, so
-# Qt widget shapes keep its shading. None of this has been seen on a real
-# desktop.
+# was checked against the pinned Fluent-kde tree: all 120 .svgz files contain a
+# mapped literal and are rewritten; 85 carry Halcora's #3482FF accent after the
+# recolour; no stock Breeze literal from the blocklist below survives in any
+# file. The build fails if the file count, the changed count, the remaining
+# literals or the accent no longer match. The Kvantum .svg shapes are still
+# Fluent's, so Qt widget shapes keep its shading. This was checked at build time
+# against the pinned tree, not in a CI ISO build log or on a desktop.
 #
-# Built in CI by the ISO workflow (2026-12-27). The 2026.12.30 live image
-# booted and applied the Windows layout, but it predated the Kvantum and
-# recolour changes here; those have not been seen on a desktop yet.
+# Built in CI by the ISO workflow. The 2026.12.30 live image booted and applied
+# the Windows layout, but it predated the Kvantum and recolour changes here.
 
 pkgname=halcora-theme-hyperos
 pkgver=0.1.0
@@ -148,76 +148,254 @@ package() {
   # a naive recolour would ship Fluent's colours under our name. Each is
   # decompressed, recoloured and recompressed.
   #
-  # The map was checked against the pinned Fluent-kde tree: its .svgz files use
-  # Breeze's #3daee9 accent (69 files), #3daee6 and #93cee9 hover blues, and
-  # #f5f5f5 / #F2F2F2 light surfaces. The old #0078D4 / #444444 / #0057AE
-  # literals do not occur there, so they stay only as harmless extra mappings.
-  # If nothing matches, or the accents never match, the style is not shipped
-  # under the Halcora name. Shipping an unmodified copy would look like the
-  # theme had been applied.
+  # The map was checked against the pinned Fluent-kde tree (120 .svgz files).
+  # It maps the Breeze palette Fluent inherits — accents #3daee9 / #3daee6 /
+  # #93cee9 / #2980b9 / #1d99f3 and #5294e2; text and greys #31363b / #232629 /
+  # #666666 / #7b7c7e / #bdc3c7 and the neutral grey ramp; surfaces #eff0f1 /
+  # #fcfcfc / #ffffff / #e3e5e7; status #da4453 / #27ae60 / #f67400 / #9b59b6 /
+  # #fdbc4b — plus Fluent's own ColorScheme hint literals (#3476cf, #9abbe7,
+  # #1e92ff, #242424, #efefef, #f5f5f5, #f2f2f2, ...) to the HyperOS light
+  # palette in color-schemes/HalcoraHyperOSLight.colors. Matching is
+  # case-insensitive and guarded on a following non-hex character, so #666 and
+  # #666666 are handled but #666abc is not touched.
+  #
+  # Deliberately left alone:
+  #   * #000000, which is used for shadows and outlines, not as a Breeze tint;
+  #   * Plasma's layout-hint sentinel colours in hint-* elements (#ff00ff,
+  #     #00ff00, #800080, #ff6600, #4e9a06, #008000, #0000ff, #00ffff, #ed333b,
+  #     #ff0000, #f0f, #00f, #ffff00); Plasma reads those elements' geometry;
+  #   * illustration and icon art colours that are not from the Breeze palette
+  #     (the monitor illustration, the sticky-note palette, app-specific icon
+  #     tints).
+  #
+  # After recolouring, the build fails if:
+  #   * the tree does not hold the pinned 120 .svgz files;
+  #   * any file is unchanged, because a literal map that silently stopped
+  #     matching is exactly how the earlier partial recolour shipped;
+  #   * any mapped source literal survives in any file, so no stock Breeze
+  #     colour listed above can leak through;
+  #   * the #3482FF accent is in no file at all.
   install -d "$pkgdir/usr/share/plasma/desktoptheme"
   local st="$pkgdir/usr/share/plasma/desktoptheme/HalcoraHyperOS"
   cp -a "$srcdir/Fluent-kde/plasma/desktoptheme/Fluent" "$st"
 
-  local changed=0 accents=0 svg
+  local sedscript="$srcdir/recolour.sed"
+  local sources="$srcdir/recolour-sources"
+  : >"$sedscript"
+  : >"$sources"
+  while read -r from to; do
+    [ -n "$from" ] || continue
+    case "$from" in \#*) continue ;; esac
+    printf 's/#%s\\([^0-9a-fA-F]\\|$\\)/#%s\\1/gI\n' "$from" "$to" >>"$sedscript"
+    printf '%s\n' "$from" >>"$sources"
+  done <<'MAP'
+# Breeze accent family and Fluent's highlight hints
+3daee9 3482FF
+3daee6 5A9AFF
+93cee9 5A9AFF
+2980b9 3482FF
+1d99f3 3482FF
+3476cf 3482FF
+5294e2 3482FF
+1e92ff 3482FF
+1489ff 5A9AFF
+2b74c7 3482FF
+3498db 3482FF
+3278ff 3482FF
+00a0d7 3482FF
+0078d4 3482FF
+0057ae 3482FF
+9abbe7 5A9AFF
+# Breeze and Fluent text and dark greys
+31363b 1C1C1E
+232629 1C1C1E
+242424 1C1C1E
+333333 1C1C1E
+333 1C1C1E
+222222 1C1C1E
+232323 1C1C1E
+363636 1C1C1E
+202020 1C1C1E
+111111 1C1C1E
+0c0c0c 1C1C1E
+444444 1C1C1E
+5a5a5a 2E2E34
+4d4d4d 2E2E34
+565c68 2E2E34
+566060 2E2E34
+# Breeze and Fluent inactive and disabled greys
+666666 8E8E93
+666 8E8E93
+7b7c7e 8E8E93
+7b7b80 8E8E93
+7d7d7d 8E8E93
+777777 8E8E93
+7f8c8d 8E8E93
+707d8a 8E8E93
+80868c 8E8E93
+888888 8E8E93
+8b8b8b 8E8E93
+8b96a1 8E8E93
+949494 8E8E93
+989898 8E8E93
+9a9a9a 8E8E93
+9da5ac 8E8E93
+a5a5a5 B0B0B4
+a5acb2 B0B0B4
+aaadb3 B0B0B4
+adadb5 B0B0B4
+aeaeb4 B0B0B4
+afb1b7 B0B0B4
+a1a9b1 B0B0B4
+b1b4b9 B0B0B4
+b0b0b0 B0B0B4
+b1b1b1 B0B0B4
+b2b2b2 B0B0B4
+b4b4b4 B0B0B4
+b5b5b5 B0B0B4
+b9b9b9 B0B0B4
+bcbcbc B0B0B4
+bdc3c7 B0B0B4
+bebebe B0B0B4
+bfbfbf B0B0B4
+# Borders
+c4c4c4 D5D5DC
+c5c5c5 D5D5DC
+c7c7c7 D5D5DC
+cacaca D5D5DC
+cbcbcb D5D5DC
+cccccc D5D5DC
+cecece D5D5DC
+d0d0d0 D5D5DC
+d1d1d1 D5D5DC
+d3d3d3 D5D5DC
+d6d6d6 D5D5DC
+d7d7d7 D5D5DC
+# Raised and hover surfaces
+dbdbdb E4E4EA
+dcdcdc E4E4EA
+dddddd E4E4EA
+dedede E4E4EA
+dee0e2 E4E4EA
+dfdfdf E4E4EA
+e0e0e0 E4E4EA
+e1e5e9 E4E4EA
+e2e2e2 E4E4EA
+e3e5e7 E4E4EA
+e4e4e4 E4E4EA
+e5e5e5 E4E4EA
+# Window and button surfaces
+e8e8e8 EDEDF2
+e9e8e8 EDEDF2
+e9e9e9 EDEDF2
+eaeaea EDEDF2
+ebebeb EDEDF2
+ededed EDEDF2
+eeeeee EDEDF2
+efefef EDEDF2
+eff0f1 EDEDF2
+f0f0f0 EDEDF2
+f0f1f2 EDEDF2
+f3f3f3 EDEDF2
+# Light surfaces
+f2f2f2 F2F2F6
+f4f5f5 F2F2F6
+f5f5f5 F7F7FA
+f7f7f7 F7F7FA
+fcfcfc F7F7FA
+fefefe FAFAFC
+f8f8f8 FAFAFC
+f9f9f9 FAFAFC
+fafafa FAFAFC
+fbfbfb FAFAFC
+ffffff FAFAFC
+# Status colours: negative, positive, neutral, visited
+da4453 D82D3A
+c90303 B02430
+d3253b D82D3A
+e21429 D82D3A
+e74c3c D82D3A
+ff3232 D82D3A
+ff2a2a D82D3A
+ff4747 D82D3A
+cc0000 D82D3A
+eb0000 D82D3A
+e10000 D82D3A
+f00000 D82D3A
+db0000 D82D3A
+b40000 B02430
+bd0000 B02430
+9c0000 B02430
+b03745 B02430
+27ae60 26A856
+2ecc71 26A856
+43be80 26A856
+26a75c 26A856
+11d116 26A856
+176839 26A856
+f67400 E88C00
+fdbc4b E88C00
+f47750 D82D3A
+9b59b6 7A5AF6
+MAP
+
+  local expected=120 total=0 changed=0 accents=0 svg
   while IFS= read -r svgz; do
+    total=$((total + 1))
     svg="$srcdir/recolour.svg"
-    # A file that is not actually gzip would abort the build under errexit.
-    # Skip it: an unconvertible file is not a recolour failure, it is upstream
-    # having shipped something unexpected, and the count below still notices if
-    # that happened to all of them.
+    # A file that is not actually gzip cannot be recoloured. Fail instead of
+    # skipping: the file-count and changed-file checks below would only report
+    # the same upstream change less clearly.
     if ! gunzip -c "$svgz" >"$svg" 2>/dev/null; then
-      rm -f "$svg"
-      continue
+      printf 'ERROR: %s is not gzip data; the pinned Plasma style changed shape.\n' \
+        "${svgz#"$st"/}" >&2
+      return 1
     fi
-    if grep -qiE '#f5f5f5|#f2f2f2|#3daee9|#3daee6|#93cee9|#0078d4|#444444|#0057ae' "$svg"; then
-      sed -i \
-        -e 's/#F5F5F5/#F7F7FA/g' \
-        -e 's/#f5f5f5/#f7f7fa/g' \
-        -e 's/#F2F2F2/#F2F2F6/g' \
-        -e 's/#f2f2f2/#F2F2F6/g' \
-        -e 's/#3DAEE9/#3482FF/g' \
-        -e 's/#3daee9/#3482ff/g' \
-        -e 's/#3DAEE6/#5A9AFF/g' \
-        -e 's/#3daee6/#5a9aff/g' \
-        -e 's/#93CEE9/#5A9AFF/g' \
-        -e 's/#93cee9/#5a9aff/g' \
-        -e 's/#0078D4/#3482FF/g' \
-        -e 's/#0078d4/#3482ff/g' \
-        -e 's/#444444/#1C1C1E/g' \
-        -e 's/#0057AE/#3482FF/g' \
-        -e 's/#0057ae/#3482ff/g' \
-        "$svg"
+    local before after source
+    before=$(sha256sum <"$svg")
+    sed -i -f "$sedscript" "$svg"
+    after=$(sha256sum <"$svg")
+    if [ "$before" != "$after" ]; then
       changed=$((changed + 1))
-      if grep -qi '#3482ff' "$svg"; then
-        accents=$((accents + 1))
+    fi
+    while IFS= read -r source; do
+      if grep -Eiq "#${source}([^0-9a-fA-F]|\$)" "$svg"; then
+        printf 'ERROR: %s still contains #%s after the recolour.\n' \
+          "${svgz#"$st"/}" "$source" >&2
+        printf 'Add the new Breeze literal to the map in this PKGBUILD; shipping it under the Halcora name is not acceptable.\n' >&2
+        return 1
       fi
+    done <"$sources"
+    if grep -qi '#3482ff' "$svg"; then
+      accents=$((accents + 1))
     fi
     gzip -c "$svg" >"$svgz"
     rm -f "$svg"
   done <<EOF
-$(find "$st" -name '*.svgz' -type f)
+$(find "$st" -name '*.svgz' -type f | sort)
 EOF
 
-  if [ "$changed" -eq 0 ]; then
-    rm -rf "$st"
-    printf '\n'
-    printf 'NOTE: the Plasma style was NOT installed.\n'
-    printf 'No Fluent style file contained any of the colour literals this package maps.\n'
-    printf 'The map was verified against the pinned Fluent-kde tree, so this means\n'
-    printf 'upstream changed its literals. Fix the map in this PKGBUILD; shipping the\n'
-    printf 'style unmodified would put Fluent colours under the Halcora name.\n'
-    printf 'The palette, decoration and Kvantum theme are installed as normal.\n\n'
-  elif [ "$accents" -eq 0 ]; then
-    rm -rf "$st"
-    printf 'ERROR: the Plasma style accent did not match any Fluent .svgz file.\n' >&2
-    printf 'The pinned tree has #3daee9 in 69 files. Upstream likely changed the\n' >&2
-    printf 'accent literal; fix the map in this PKGBUILD rather than shipping an\n' >&2
-    printf 'unaccented style.\n' >&2
+  if [ "$total" -ne "$expected" ]; then
+    printf 'ERROR: expected %s .svgz files in the Plasma style, found %s.\n' \
+      "$expected" "$total" >&2
+    printf 'Upstream changed its file count; re-check the map and update this number.\n' >&2
     return 1
-  else
-    sed -i -e 's/^Name=.*/Name=HalcoraHyperOS/' \
-      -e 's/^X-KDE-PluginInfo-Name=.*/X-KDE-PluginInfo-Name=HalcoraHyperOS/' \
-      "$st/metadata.desktop"
   fi
+  if [ "$changed" -ne "$total" ]; then
+    printf 'ERROR: %s of %s Plasma style files were unchanged by the recolour.\n' \
+      "$((total - changed))" "$total" >&2
+    printf 'A mapped literal stopped matching upstream; fix the map, not this check.\n' >&2
+    return 1
+  fi
+  if [ "$accents" -eq 0 ]; then
+    printf 'ERROR: the Plasma style accent did not match any Fluent .svgz file.\n' >&2
+    printf 'The pinned tree has #3daee9 in 69 files. Upstream likely changed the accent literal; fix the map.\n' >&2
+    return 1
+  fi
+  printf 'Plasma style recoloured: %s/%s files changed, accent in %s files.\n' \
+    "$changed" "$total" "$accents"
+
+  sed -i -e 's/^Name=.*/Name=HalcoraHyperOS/' \
+    -e 's/^X-KDE-PluginInfo-Name=.*/X-KDE-PluginInfo-Name=HalcoraHyperOS/' \
+    "$st/metadata.desktop"
 }
