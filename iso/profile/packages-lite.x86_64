@@ -12,8 +12,9 @@
 # afford to keep resident, and the ones a minimum install does not need. Each
 # removal is a real cost, stated:
 #
-#   plasma-meta  the whole KDE application suite — replaced by the desktop
-#                packages below, which is where most of the saving is
+#   plasma-meta  the full Plasma meta-package, which also pulls Discover, the
+#                extra KDE apps and tools — replaced by the desktop packages
+#                below, which is where most of the saving is
 #   discover     no graphical package manager; pacman remains
 #   flatpak      no store, so no Flatpak applications
 #   firefox      the biggest single application; Epiphany is not included

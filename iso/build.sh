@@ -17,9 +17,9 @@
 # devices).
 #
 # Usage:
-#   sudo ./iso/build.sh
-#   sudo CALAMARES_STAGE=/path/to/stage ./iso/build.sh
-#   sudo TIER=lite ./iso/build.sh
+#   sudo bash ./iso/build.sh
+#   sudo TIER=lite bash ./iso/build.sh
+#   sudo HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
 #
 # TIER selects the package set: "full" (the default) or "lite". See
 # iso/profile/packages-*.x86_64. The tier also names the image, so the two can
@@ -65,8 +65,8 @@ install -m 644 "$ROOT/iso/profile/packages-$TIER.x86_64" "$PROFILE/packages.x86_
 
 # The image name carries the tier, so a full and a lite ISO can live on the same
 # release. install_dir deliberately does NOT change: it is the path mkarchiso
-# writes the squashfs to and the path Calamares unpacks, and only one image is on
-# a stick at a time.
+# writes the squashfs to and the path halcora-install unpacks, and only one image
+# is on a stick at a time.
 sed -i "s/^iso_name=.*/iso_name=\"halcora-$TIER\"/" "$PROFILE/profiledef.sh"
 printf '==> tier: %s\n' "$TIER"
 
@@ -122,9 +122,8 @@ if [[ -n ${HALCORA_REPO:-} ]]; then
         printf 'Server = file://%s\n' "$HALCORA_REPO"
     } >>"$PROFILE/pacman.conf"
     # Everything the image needs from our repository. Branding is deliberately
-    # absent: it is written but not wired into Calamares yet, and an image that
-    # shows it would say the installer had been rebranded when settings.conf
-    # still says `branding: default`.
+    # absent: it would replace /etc/os-release and ship wallpapers and
+    # placeholder branding before the first boot test has happened.
     #
     # One package per line, because the CI check that these directories exist
     # reads this list line by line.

@@ -6,7 +6,7 @@
 # the installed system through the same route as everything else, and so that its
 # dependencies (kdialog, the switcher) are declared rather than assumed.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-first-run
 pkgver=0.1.0

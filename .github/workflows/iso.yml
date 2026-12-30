@@ -14,10 +14,14 @@ on:
     branches: [main]
     paths:
       - 'iso/**'
+      - 'packages/**'
+      - 'scripts/**'
       - '.github/workflows/iso.yml'
   pull_request:
     paths:
       - 'iso/**'
+      - 'packages/**'
+      - 'scripts/**'
       - '.github/workflows/iso.yml'
   workflow_dispatch:
 
@@ -145,8 +149,37 @@ jobs:
           fi
           printf 'shipping:\n'
           printf '  %s\n' "${isos[@]}"
-          sha256sum "${isos[@]}" > SHA256SUMS
+          : > SHA256SUMS
+          for iso in "${isos[@]}"; do
+            dir=$(dirname "$iso")
+            base=$(basename "$iso")
+            ( cd "$dir" && sha256sum "$base" ) >> SHA256SUMS
+          done
           cat SHA256SUMS
+
+      # softprops/action-gh-release overwrites assets with the same name but
+      # leaves older names in place, so without this the release page grows a
+      # new pair of ISOs every build date. Remove stale .iso assets only;
+      # Halcora.exe is uploaded separately by windows.yml.
+      - name: Remove stale ISO assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          keep=$(cd artifacts && find . -name '*.iso' -type f -printf '%f\n')
+          existing=$(gh release view prealpha --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '.assets[].name' 2>/dev/null || true)
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            case "$name" in
+              *.iso) ;;
+              *) continue ;;
+            esac
+            if ! printf '%s\n' "$keep" | grep -qxF "$name"; then
+              echo "Removing stale asset: $name"
+              gh release delete-asset prealpha "$name" --repo "$GITHUB_REPOSITORY" --yes
+            fi
+          done <<< "$existing"
 
       # One moving prealpha rather than accumulating versions: a version number
       # on an image nobody has booted would claim more than it has earned.
@@ -164,32 +197,34 @@ jobs:
 
             **Two images, same shell.**
 
-            `halcora-full` is for a desktop: 8 GB of RAM or more, a discrete GPU
-            or a recent integrated one. Plasma with the whole application set,
-            the store and a browser.
+            `halcora-full` is for a desktop: 8 GB of RAM or more, four cores, a
+            discrete GPU or a recent integrated one. Plasma, KDE applications
+            (Dolphin, Kate, Ark, Gwenview, Okular, KCalc, Konsole), Discover
+            with Flatpak, Firefox, printing and Bluetooth.
 
             `halcora-lite` is for a budget laptop: 4 GB of RAM, two cores,
-            integrated graphics. The same Plasma, the same theme and the same
-            installer, with the KDE application suite, the store, Flatpak, the
-            browser, printing and Bluetooth left out. Each of those is a real
-            loss, not a cosmetic one.
+            integrated graphics. The same Plasma, theme, layouts and installer,
+            without Discover, Flatpak, Firefox, printing, Bluetooth or the extra
+            KDE apps. Each of those is a real loss, not a cosmetic one.
 
             There is no image for phones or Chromebooks. An ISO cannot run in a
             browser; `index.html` in the repository shows the desktop's sizing
             rule and is a preview, not the system.
 
-            What it is: Plasma 6, SDDM autologin to a `live` account,
+            What it is: Plasma 6 on Wayland, SDDM autologin to a `live` account,
             NetworkManager, the Halcora HyperOS palette, icons and cursor theme,
             both layouts, and the `halcora-install` installer script, which
             unpacks the live squashfs to disk. At the first live login one dialog
             asks: Windows layout or macOS layout.
 
             The Halcora packages are built from the same commit during this
-            workflow and installed into the image. They have never been booted:
-            the desktop look is untested, like everything else here.
+            workflow and installed into the image (`halcora-branding` is
+            deliberately left out). They have never been booted: the desktop
+            look is untested, like everything else here.
 
             What it is not: safe for a machine holding another operating system.
-            The partitioning page opens on erase-disk.
+            The installer erases the whole disk you name, after you type its name
+            to confirm.
 
             Known gaps: iso/README.md.
 

@@ -4,7 +4,7 @@
 # this package exists so that it is owned by pacman instead of being a loose
 # file dropped into the image by iso/build.sh.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 #
 # Not yet written here, on purpose: a .desktop entry. A launcher item that runs
 # halcora-layout prints to a terminal nobody opened, so the sensible entry point

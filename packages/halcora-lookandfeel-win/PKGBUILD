@@ -15,7 +15,7 @@
 #      scripts/halcora-layout names a layout instead of naming an upstream
 #      theme. That is what lets the upstream theme be swapped later.
 #
-# Nothing in this file has been built. makepkg has never run it.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-lookandfeel-win
 pkgver=20251110.44794f2

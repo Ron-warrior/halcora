@@ -18,8 +18,10 @@ The pinning rule is the AnduinOS one: **never track a branch, always a commit.**
   the entire macOS layout. Also the reference for glass/blur SVG scaffolding
   when we build the HyperOS decoration.
 - **`vinceliuice/WhiteSur-icon-theme`** — GPL-3.0. Icons for the macOS layout.
-- **`vinceliuice/WhiteSur-cursors`** — cursor set for the macOS layout.
-  License not yet checked; verify before packaging.
+- **`vinceliuice/WhiteSur-cursors`** — GPL-3.0. Cursor set for the macOS layout,
+  repackaged as `halcora-cursors-whitesur`. The package reimplements upstream's
+  raster build with `rsvg-convert` and `xcursorgen` and does not clone the
+  unpinned helper repository.
 - **`vinceliuice/WhiteSur-gtk-theme`** — MIT. Makes GTK apps stop looking out of
   place under the macOS layout. Optional, but cheap and it closes a visible gap.
 
@@ -32,9 +34,13 @@ The pinning rule is the AnduinOS one: **never track a branch, always a commit.**
 
 ## Distribution plumbing
 
-- **`archlinux/archiso`** (package `archiso`, v92) — GPL-3.0. Live ISO tooling.
-  We copy `configs/releng` and change only `profiledef.sh`, `packages.x86_64`,
-  `pacman.conf`, `airootfs/` and boot entries.
+Calamares is no longer used (ADR-17); the ALCI, EndeavourOS and CachyOS
+Calamares entries below remain as historical reference notes.
+
+- **`archlinux/archiso`** (package `archiso`) — GPL-3.0. Live ISO tooling.
+  We copy `configs/releng` and change only `profiledef.sh`, the package list
+  (`packages-full.x86_64` or `packages-lite.x86_64`), `pacman.conf` (through
+  `iso/build.sh`), `airootfs/` and boot entries.
 - **`arch-linux-calamares-installer/alci-iso`** — the least-fork
   archiso+Calamares profile: stock Arch, stock-ish Calamares, no custom modules.
   Copy the configuration shape. Caveat: the ArcoLinux team is winding down and
@@ -72,8 +78,9 @@ The pinning rule is the AnduinOS one: **never track a branch, always a commit.**
 - **KDE Discover** + `flatpak` + `packagekit-qt6` (which pulls `packagekit` and
   its real `libpk_backend_alpm.so` pacman backend). `appstream-qt` and
   `archlinux-appstream-data` arrive as hard dependencies.
-- **Curated storefront, zero code:** `/usr/share/discover/featuredurlrc` with
-  `[Software] FeaturedListingURL=` pointing at our own JSON. Schema reference:
+- **Curated storefront, zero code:** `/etc/xdg/featuredurlrc` with
+  `[Software] FeaturedListingURL=file:///usr/share/halcora/featured.json`,
+  shipped by `halcora-branding`. Schema reference:
   `https://autoconfig.kde.org/discover/featured-5.9.json`.
 
 ## Migration
@@ -84,8 +91,8 @@ The pinning rule is the AnduinOS one: **never track a branch, always a commit.**
   — but its **rsync file lists and post-install browser steps are directly
   reusable** and are the only part we want.
 - No existing open-source tool imports a Windows user (browser profiles,
-  documents, wallpaper) into a Calamares-installed Arch system. This is the one
-  piece of real work with no upstream to lean on.
+  documents, wallpaper) into an Arch system. This is the one piece of real work
+  with no upstream to lean on.
 
 ## Reference implementations, not dependencies
 
@@ -121,7 +128,7 @@ a tag. The current pins:
 - `vinceliuice/WhiteSur-kde` — `cf4df59ce91004f7ea39358b1b8ff917d5c329f7` (2026-08-07)
 - `vinceliuice/Fluent-icon-theme` — `c8a244f571ef8fb47812bdc9dbce76546cedce69` (2026-08-30)
 - `vinceliuice/WhiteSur-icon-theme` — `73d8040da51a9ed74e47c7366e7e9ff437601a5c` (2026-09-10)
-- `vinceliuice/WhiteSur-cursors` — `e190baf618ed95ee217d2fd45589bd309b37672b` (2025-04-05), **not packaged**: it generates cursors with `xcursorgen` and clones an unpinned helper repository at build time, so it is a real build rather than a wrapper
+- `vinceliuice/WhiteSur-cursors` — `e190baf618ed95ee217d2fd45589bd309b37672b` (2025-04-05), packaged as `halcora-cursors-whitesur`: the package reimplements the raster build with `rsvg-convert` and `xcursorgen` and does not clone upstream's unpinned helper repository
 
 `scripts/fetch-themes.sh` prints the current HEAD of each, so a bump is a
 copy-paste into `source=` **and** `pkgver` — never one without the other.

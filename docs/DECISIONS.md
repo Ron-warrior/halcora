@@ -50,7 +50,7 @@ taskbar.
 ## ADR-4 — Build the HyperOS theme by recolouring Fluent-kde
 
 **Decision:** `halcora-theme-hyperos` starts as a fork of Fluent-kde's geometry
-and KVantum/Aurorae SVG scaffolding, recoloured to the HyperOS palette, not
+and Kvantum/Aurorae SVG scaffolding, recoloured to the HyperOS palette, not
 authored from zero.
 **Why:** No HyperOS theme exists for KDE Plasma — the stores contain only Android
 theme packages and one unlicensed GNOME bundle. Fluent's geometry (soft rounded
@@ -82,7 +82,10 @@ Calamares plumbing — we would be rebuilding glue that already exists.
 **Closed off:** mkosi as the image path. It remains useful for quick rootfs
 iteration during development.
 
-## ADR-7 — Stock Calamares with lifted configuration (open)
+## ADR-7 — Stock Calamares with lifted configuration (superseded by ADR-17)
+
+**Superseded:** Calamares was replaced by `halcora-install` in ADR-17. This
+record is kept for history.
 
 **Decision:** take the ALCI configuration shape (stock Arch + stock Calamares)
 and lift EndeavourOS's `data/eos` branding, module configs and slideshow, using
@@ -165,8 +168,10 @@ that also sets a colour scheme silently makes "switch layout" mean "switch
 light/dark", which is exactly the averaged behaviour the design rules forbid. The
 cursor line is removed for a narrower reason: it names a cursor set these packages
 do not ship, so it would be a promise the system cannot keep.
-**Open:** the icon theme line is left in place and Plasma falls back. Folding
-`Fluent-icon-theme` and `WhiteSur-cursors` in is follow-up work.
+**Now:** the icon themes ship as `halcora-icons-fluent` and
+`halcora-icons-whitesur`, which the layout packages depend on, so the icon theme
+line resolves. `halcora-cursors-whitesur` ships too, but neither Global Theme
+names it.
 **Closed off:** bundling a palette into a layout.
 
 ## ADR-15 — Pin a commit; a checksum is optional, a guess is not
@@ -196,9 +201,9 @@ squashfs and downloads nothing, which is the property `iso/README.md` and
 `ADR-0` both lean on. The three ways out, none of them free:
 
 - **Put the driver in the image.** `nvidia-open` plus `nvidia-utils` is a few
-  hundred megabytes, and the ISO has 117 MiB of headroom under GitHub's 2 GiB
-  release-asset limit. It would also ship the driver to every user, including the
-  ones whose hardware must keep nouveau.
+  hundred megabytes, and the full 2026.12.27 ISO (1.85 GiB) has about 150 MiB of
+  headroom under GitHub's 2 GiB release-asset limit. It would also ship the
+  driver to every user, including the ones whose hardware must keep nouveau.
 - **Make that one step network-dependent.** Honest, but it breaks "an offline
   install is the least surprising thing an installer can do", and it fails on the
   machine with a Broadcom or Realtek Wi-Fi card and no wired network — which is

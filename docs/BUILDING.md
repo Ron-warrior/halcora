@@ -1,7 +1,8 @@
 # Building it
 
 The shortest path from this repository to a desktop you can look at. Every step
-below runs on a machine, which is why none of it has happened yet.
+below runs on a machine; CI runs the package and image builds, but no desktop
+result has been seen yet.
 
 Read `docs/STATE.md` first if you want to know what is verified. This page is
 purely mechanical.
@@ -17,41 +18,42 @@ checkouts.
     ./packages/build.sh
 
 It runs `makepkg` per directory and then `repo-add`, leaving a pacman repository
-in `packages/repo`.
+in `packages/repo`. CI runs this same script (with `NODEPS=1`) as part of every
+ISO build; all eleven packages built on 2026-12-27. A local run is the first
+step towards trying them on your own Plasma desktop.
 
-**Expect the first run to fail.** Eleven recipes, none ever built. Each failure
-names a file and a line; fix that one and run it again. Do not add a package or
-relax a check to make a failure go away.
-
-The most likely first failures, in order:
+If one fails, its message names a file and a line; fix that one and run it
+again. Do not add a package or relax a check to make a failure go away. The most
+likely failures, in order:
 
 - a `source` alias that does not match the directory the build `cd`s into — the
   alias must be spelled exactly like the upstream repository;
-- a tool a recipe declares in `makedepends` but the machine lacks;
+- a tool a recipe declares in `makedepends` that the machine lacks;
 - the Plasma style recolour reporting that it matched nothing, which is a warning
   and not a failure: the palette still installs.
 
 ## 2. Build the image with those packages in it
 
-    sudo HALCORA_REPO=$PWD/packages/repo ./iso/build.sh
+    sudo HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
+    sudo TIER=lite HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
 
 That adds a `[halcora]` stanza to the profile's `pacman.conf` and the ten
-`halcora-*` packages to its package list. Without `HALCORA_REPO` the image builds
-exactly as it does in CI, with stock Plasma and no Halcora packages at all.
-
-The output is `out/halcora-*.iso`.
+non-branding `halcora-*` packages to its package list. CI always sets
+`HALCORA_REPO`; without it the image builds with stock Plasma and no Halcora
+packages at all. The output is `out/halcora-*.iso`. GitHub caps a release asset
+at 2 GiB, and the full image is already 1.85 GiB, so keep an eye on its size.
 
 ## 3. Boot it
 
 `docs/TESTING.md` is the protocol, including what to do when it does not boot and
 the four ways that can look.
 
-Boot the USB stick. At the boot menu there are two entries: the default one, and
-one marked **(NVIDIA)** which blacklists nouveau. On the RTX 2060 either works —
-neither loads a proprietary driver yet — so the default is the one to use.
+Boot the USB stick. On UEFI there are two entries: the default one, and one
+marked **(NVIDIA)** which blacklists nouveau. Neither loads a proprietary driver
+yet, so the default is the one to use.
 
-If the packages built and were included, the first login asks one question: Windows
-layout or macOS layout. That is the whole of the design showing up at once.
+At the first login a dialog asks one question: Windows layout or macOS layout.
+That is the whole of the design showing up at once.
 
 ## 4. Send back the report
 
@@ -62,12 +64,17 @@ than the rest of it put together.
 
 ## If you only want to look at the theme
 
-You do not need the ISO for that. On any Plasma 6 machine:
+You do not need the ISO for that. On any Arch + KDE Plasma 6 machine, as your
+normal user:
 
-    sudo pacman -S --needed base-devel
-    ./packages/build.sh
-    sudo pacman -U packages/repo/halcora-*.pkg.tar.zst
+    sudo pacman -S --needed base-devel git
+    git clone https://github.com/Ron-warrior/halcora
+    cd halcora
+    bash packages/install-existing-plasma.sh win     # or: macos
 
-Then `halcora-layout win` and `halcora-layout macos`. That shows the layouts, the
-icons, the window decoration and the HyperOS palette without touching a boot
-loader, an installer or a partition.
+That builds and installs the seven desktop packages (both layouts, both icon
+themes, the cursors, the theme and the switcher), without branding, defaults,
+first-run or migrate, and optionally applies a layout. To undo, remove those
+seven packages and pick your old Global Theme again. This is the fastest way to
+check whether the theme looks right; a Theme or layout issue with a screenshot
+or the error text is a real contribution.

@@ -14,6 +14,7 @@ on:
       - 'iso/**'
       - 'scripts/**'
       - 'packages/**'
+      - 'store/**'
       - '.github/workflows/**'
   pull_request:
   workflow_dispatch:
@@ -48,8 +49,7 @@ jobs:
 
       # Every name in every tier's package list must exist in the Arch
       # repositories. A typo here is the single most common way this build dies,
-      # and it dies forty minutes in, after Calamares has compiled — now twice
-      # over, once per tier.
+      # and it dies late in a forty-minute ISO job, twice over, once per tier.
       - name: Package names exist
         run: |
           missing=0
@@ -122,8 +122,8 @@ jobs:
           done
 
       # A PKGBUILD is shell, so it can be syntax-checked for free. Whether it
-      # *builds* needs a real makepkg run against a real pacman repository, which
-      # does not exist yet, so this deliberately claims much less than that.
+      # *builds* is tested by the ISO workflow's package build step; this check
+      # deliberately claims much less.
       - name: Package recipes parse and match their directory
         run: |
           status=0
@@ -297,7 +297,7 @@ jobs:
           done
           exit "$status"
 
-      - name: Calamares configuration parses
+      - name: Branding YAML parses
         run: |
           python - <<'PY'
           import glob
@@ -306,10 +306,9 @@ jobs:
           import yaml
 
           bad = 0
-          files = sorted(glob.glob("iso/overlay/etc/calamares/**/*.conf", recursive=True)
-                         + glob.glob("packages/*/calamares/*.desc"))
+          files = sorted(glob.glob("packages/*/calamares/*.desc"))
           if not files:
-              print("::error::no Calamares configuration found")
+              print("::error::no branding.desc found")
               sys.exit(1)
           for path in sorted(files):
               try:
@@ -357,24 +356,6 @@ jobs:
           print(f"checked {len(names)} dependenc{'y' if len(names) == 1 else 'ies'}")
           sys.exit(missing)
           PY
-
-      # A module config that settings.conf never names is a typo: Calamares loads
-      # modules by the names in its sequence, and a misspelled entry silently
-      # runs nothing while its .conf sits there looking correct.
-      - name: Every Calamares module config is used
-        run: |
-          status=0
-          for cfg in iso/overlay/etc/calamares/modules/*.conf; do
-            [ -f "$cfg" ] || continue
-            module=$(basename "$cfg" .conf)
-            if ! grep -qE "(^|[[:space:]-])$module([[:space:]]|$)" \
-                 iso/overlay/etc/calamares/settings.conf; then
-              printf '::error file=%s::module %s is configured but settings.conf never names it\n' \
-                "$cfg" "$module"
-              status=1
-            fi
-          done
-          exit "$status"
 
       # An SVG with a syntax error renders as nothing, and a wallpaper that
       # silently renders as nothing is indistinguishable from "Plasma ignored

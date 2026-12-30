@@ -32,7 +32,8 @@ specific logo, artwork, typeface file or product name is not.
   the source must be available. The HyperOS theme, being derived from
   Fluent-kde, is GPL-3.0.
 - **WhiteSur-gtk-theme** — MIT. Attribution only.
-- **WhiteSur-cursors** — licence not yet checked. **Verify before packaging.**
+- **WhiteSur-cursors** — GPL-3.0 (checked 2026-12-30 via the GitHub licence API).
+  Repackaged as `halcora-cursors-whitesur`.
 - **Inter** — SIL OFL-1.1. Redistribution allowed with the licence text; the
   reserved font name may not be used for modified versions, so do not subset and
   re-release it under the name Inter.
@@ -73,7 +74,6 @@ or the marketing.
   and `halcora-icons-whitesur` passes that flag unconditionally. **Never remove
   it.** A WhiteSur tree without `-p` contains Apple's mark, which is the one
   asset family this project must not ship.
-- WhiteSur-cursors licence.
 - NVIDIA redistribution terms for a preinstalled driver.
 - Whether the HyperOS-derived theme's GPL-3.0 obligation is satisfied by
   publishing `halcora-theme-hyperos` source in this repository (it is, but state

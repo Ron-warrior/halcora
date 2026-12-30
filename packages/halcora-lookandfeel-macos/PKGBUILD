@@ -6,7 +6,7 @@
 # commit-pinned git source instead of a checksummed tarball, and a Global Theme
 # renamed to Halcora's own id. Both are explained there and in that file.
 #
-# Nothing in this file has been built. makepkg has never run it.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-lookandfeel-macos
 pkgver=20260807.cf4df59

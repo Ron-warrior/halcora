@@ -9,7 +9,7 @@
 # unconditionally, and a tree without it would be a legal problem rather than a
 # cosmetic one.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-icons-whitesur
 pkgver=20260910.73d8040

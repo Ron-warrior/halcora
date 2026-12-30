@@ -8,12 +8,18 @@ The profile is a **delta over archiso's own `releng` profile**, not a vendored
 copy of it. `build.sh` copies whatever `releng` ships with the installed
 `archiso` package, then overlays only what we change:
 
-- `profile/profiledef.sh` — naming and `file_permissions`. Mirrors upstream with
-  the minimum possible divergence.
-- `profile/packages.x86_64` — the package set. This is also the installed
-  system's package set, because the installer unpacks the live squashfs.
-- `overlay/` — everything added to the live root: the live account, SDDM
-  autologin, the Calamares configuration, the installer's desktop entry.
+- `profile/profiledef.sh` — naming, boot modes and `file_permissions`. Mirrors
+  upstream with the minimum possible divergence.
+- `profile/packages-full.x86_64` and `profile/packages-lite.x86_64` — the two
+  package sets. The chosen list becomes the image's package list, and it is also
+  the installed system's package set, because `halcora-install` unpacks the live
+  squashfs.
+- `overlay/` — everything added to the live root: the `live` account
+  (`sysusers.d`), SDDM autologin, the logind drop-in, the polkit rule, the
+  installer launcher and the installer itself, the live user's `kdeglobals` and
+  first-run autostart entry, and the **Install Halcora** desktop entry.
+- `build.sh` — profile assembly, service symlinks, the NVIDIA UEFI boot entry,
+  the optional local `[halcora]` repository, and `mkarchiso`.
 
 Projects that vendor the whole profile have to pin an archiso version and go
 stale when Arch moves. Tracking it means an archiso upgrade cannot leave us with
@@ -25,99 +31,117 @@ Locally, on Arch, as root:
 
     sudo pacman -S archiso
     sudo bash ./iso/build.sh
+    sudo TIER=lite bash ./iso/build.sh     # full is the default
 
 It is invoked through `bash` rather than executed directly, because the
 executable bit does not survive every checkout — that mismatch was the
 workflow's first failure (exit 126).
 
 In CI, `.github/workflows/iso.yml` does the same thing in a privileged Arch
-container, plus the one step that cannot come from the package list: building
-Calamares from source (it is AUR-only) and staging it for `build.sh` to overlay.
+container, twice in parallel (one job per tier). Before the image build it runs
+`packages/build.sh` as an unprivileged `builder` user to build all eleven Halcora
+packages into `/tmp/halcora-repo`, then passes that directory as `HALCORA_REPO`.
 
-The Halcora theme and layout packages come from a local repository, not from
-Arch. Build one with `packages/build.sh`, then:
+The Halcora packages are not in the Arch repositories. With `HALCORA_REPO` set,
+`build.sh` adds a `[halcora]` repository to the profile's `pacman.conf` (build
+time only; it is not added to the installed system's `pacman.conf`) and appends
+ten packages to the image list:
 
-    sudo HALCORA_REPO=$PWD/packages/repo ./iso/build.sh
+    halcora-theme-hyperos      halcora-defaults
+    halcora-first-run          halcora-migrate
+    halcora-icons-fluent       halcora-icons-whitesur
+    halcora-cursors-whitesur   halcora-lookandfeel-win
+    halcora-lookandfeel-macos  halcora-layout
 
-With `HALCORA_REPO` unset — which is what CI does — the image contains no Halcora
-packages and looks like stock Plasma. That is the current state, and the reason
-the prealpha is a boot-and-install test rather than a design test.
+`halcora-branding` is deliberately not in the image: it would replace
+`/etc/os-release` and ship wallpapers and placeholder branding before the first
+boot test. Without `HALCORA_REPO` the image builds with stock Plasma and no
+Halcora packages at all. CI sets it now: the last ISO build (2026-12-27, run 16,
+commit `e13c4f4`) built both tiers and all packages successfully.
 
 Nothing can be built or tested on the user's device, so **CI is the only real
 build host and the only real test loop.** An ISO that has not been through the
-workflow has not been built.
+workflow has not been built. No ISO has been booted by anyone.
 
 ## Releases
 
-Every green build on `main` publishes a GitHub release tagged `prealpha`, marked
-as a pre-release, carrying the ISO and `SHA256SUMS`. It is replaced on each
-successful build rather than accumulating versions, because a version number on
-an image nobody has booted would claim more than it has earned.
+Every green ISO build on `main` publishes a GitHub release tagged `prealpha`,
+marked as a pre-release, carrying `halcora-full-*.iso`, `halcora-lite-*.iso` and
+`SHA256SUMS`. It is replaced on each successful build rather than accumulating
+versions, because a version number on an image nobody has booted would claim
+more than it has earned. The release job now deletes stale `.iso` assets before
+uploading; the `prealpha` release still listed ISOs from the November builds as
+of 2026-12-30 until the next ISO build runs.
 
-GitHub caps a release asset at 2 GiB. Whether a Plasma ISO lands under that is
-unknown until one exists, so the workflow measures it and fails with a plain
-message rather than letting the upload fail as an opaque 422.
+GitHub caps a release asset at 2 GiB. The workflow measures each ISO and fails
+with a plain message rather than letting the upload fail as an opaque 422. The
+2026.12.27 full image is 1,990,328,320 bytes (1.85 GiB), about 150 MiB under
+the cap; the lite image is 1,547,599,872 bytes (1.44 GiB).
 
 ## Two tiers
 
-The profile is the same for both; they differ only in their package list, and the
+The profile is the same for both; they differ only in the package list, and the
 tier names the image, so both can sit on one release.
 
-    sudo TIER=full ./iso/build.sh     # default
-    sudo TIER=lite ./iso/build.sh
-
-- **`packages-full.x86_64`** — a real desktop: 8 GB of RAM or more, four cores,
-  a discrete GPU or a recent integrated one. Plasma with the whole KDE
-  application set, the store, Flatpak and a browser.
+- **`packages-full.x86_64`** — a desktop: 8 GB of RAM or more, four cores, a
+  discrete GPU or a recent integrated one. Plasma (`plasma-meta`), KDE
+  applications (Dolphin, Kate, Ark, Gwenview, Okular, KCalc, Konsole), Discover
+  with Flatpak, Firefox, printing (CUPS), Bluetooth (BlueZ), Noto emoji fonts
+  and the JACK layer.
 - **`packages-lite.x86_64`** — a budget laptop: 4 GB, two cores, integrated
-  graphics. The same Plasma, theme, installer and live-session fixes, with
-  `plasma-meta`, Discover, Flatpak, Firefox, CUPS and BlueZ removed. Each is a
-  real loss; the file lists them and says why.
+  graphics. The same Plasma desktop, theme, layouts and installer, without
+  Discover, Flatpak, Firefox, CUPS, BlueZ, the extra KDE apps (Gwenview, Okular,
+  KCalc), Noto emoji and JACK. Dolphin, Kate, Ark and Konsole remain. Each
+  removal is a real loss; the file lists them and says why.
 
 Three tiers were asked for. The third — "runs in HTML on a Chromebook or a
-phone" — is not an image and cannot be: a browser cannot boot an ISO. What exists
-instead is `index.html`, which mirrors the sizing rule and shows which tier a
-machine would get. It is a preview of a decision, not of the system.
+phone" — is not an image and cannot be: a browser cannot boot an ISO. What
+exists instead is `index.html`, which mirrors the sizing rule and shows which
+tier a machine would get. It is a preview of a decision, not of the system.
 
-## What is in the first image
+## What is in the image
 
-- Plasma 6 on **X11**, SDDM autologin to a `live` account, Firefox, Dolphin. X11
-  because the installer runs as root through pkexec, and a root Qt application
-  cannot open a Wayland socket.
-- NetworkManager for wired and wireless; `systemd-networkd` is disabled so the
-  two cannot fight over a link.
-- Calamares, offline, unpacking the live image to disk. The partitioning page
-  opens on erase-disk.
-- An installer launcher that grants root X access for the duration of the
-  install, and a polkit rule letting the passwordless live account start it.
-- **No Halcora skin.** The packages exist but this image does not install them —
-  that needs `HALCORA_REPO`. It is a boot-and-install test, not a design test.
+- Plasma 6 on **Wayland**, SDDM autologin to a `live` account (`Session=plasma`),
+  NetworkManager for wired and wireless. `systemd-networkd` is disabled and its
+  link configs are removed so the two cannot fight over a link.
+- Firefox, Dolphin, Kate, Ark, Gwenview, Okular, KCalc and Konsole in the full
+  tier; the lite tier keeps Dolphin, Kate, Ark and Konsole and drops Discover,
+  Flatpak, Firefox, printing and Bluetooth.
+- The ten Halcora packages listed above: HyperOS colour schemes, window
+  decoration, Kvantum config and Plasma style recolour, icons, cursors, both
+  layouts, the layout switcher, the first-run dialog, the new-account defaults
+  and the importer. At the first live login, `halcora-first-run` asks: Windows
+  layout or macOS layout? (The Kvantum application itself is not in either
+  package list; the theme's Kvantum config is installed for when it is.)
+- `halcora-install`, Halcora's own shell-script installer, started from
+  **Install Halcora** in a Konsole window through pkexec. It asks for a disk and
+  confirmation, partitions and formats it, unpacks the squashfs, creates the
+  user, installs GRUB for UEFI or BIOS, and removes the live-session leftovers.
+  A polkit rule lets the passwordless `live` account run exactly that script.
+- Two UEFI boot entries: releng's default and a copy with
+  `module_blacklist=nouveau,nouveau_drm nouveau.modeset=0` (ADR-8). The second
+  boots the same kernel with the same absent proprietary driver; it is the entry
+  point for the NVIDIA work, not the work.
 
-## Known gaps, roughly in the order they bite
+## Known gaps
 
-1. **Calamares has never been run.** The sequence in
-   `overlay/etc/calamares/settings.conf` uses only stock modules and is derived
-   from ALCI's working sequence, but "stock modules, correct order" is exactly
-   the kind of claim that is wrong in a way only a real install reveals.
-2. **The installer is unbranded.** `branding: default` until there is a Halcora
-   brand worth showing.
-3. **No NVIDIA driver in the image.** The live session uses nouveau. A second
-   UEFI boot entry that blacklists nouveau now exists (ADR-8), but it boots the
-   same kernel with the same missing proprietary driver, so it changes nothing
-   until `chwd` runs at install time. It is the entry point for that work, not
-   the work.
-4. **Erase-disk only.** No install-alongside, so a test machine's Windows install
-   is not safe from a careless click.
-5. **The installed system carries live-session leftovers** — the `live` account,
-   the installer's desktop entry, the SDDM autologin, the logind drop-in that
-   ignores the lid switch, and the copy of `halcora-layout` in `/usr/local/bin`.
-   A Calamares `shellprocess` cleanup step is the fix, and it is not written yet.
-   The lid-switch one matters most on a laptop: an installed system that never
-   suspends looks broken rather than configured.
-6. **Some Calamares keys are unverified.** `initialPartitioningChoice` and
-   `autologinGroup` are documented keys and are now set deliberately, but
-   `efiBootLoader: grub` with `efiSystemPartition: "/boot"` implies a `kernel:`
-   path that depends on where the ESP is mounted, and that combination has never
-   been run. If the first install produces a disk that boots to `grub>`, look
-   there first: the kernel path is right for one of `/boot` and `/efi` and wrong
-   for the other, and nobody has seen which.
+1. **Nothing has been booted.** No step in this image has run on real hardware
+   or in a VM yet: not SDDM autologin, not the sysusers live account, not the
+   first-run dialog, not `halcora-install`, not the theme packages. CI success
+   means the image built, nothing more.
+2. **The installer is text prompts in a terminal.** It erases the named disk
+   after the user types the name again. It is erase-disk only and has never
+   completed an install. A graphical installer is a later job.
+3. **No NVIDIA driver in the image.** The live session uses nouveau; the second
+   UEFI boot entry only blacklists nouveau (ADR-8, ADR-16). No driver is
+   installed at install time.
+4. **No install-alongside.** A test machine holding another operating system is
+   at risk from a careless disk name.
+5. **The Plasma style recolour can silently skip.** `halcora-theme-hyperos`
+   decompresses Fluent's `.svgz` files, remaps its guessed colour literals, and
+   skips the style (with a build-log note) if nothing matched. That note is the
+   first thing to look for in a package build log.
+6. **`halcora-branding` is not in the image.** Wallpapers, the `/etc/os-release`
+   override and the placeholder branding files are packaged but excluded from
+   the image list.
+7. **The lite tier has no browser and no store** until the user installs one.

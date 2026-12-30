@@ -8,9 +8,9 @@
 # a recent integrated one. It is the one that carries the whole theme, the store
 # and the applications. The lite list lives beside this one.
 #
-# Deliberately absent: archinstall (we ship Calamares) and releng's rescue
-# toolchain (irssi, nmap, testdisk, clonezilla and ~40 others). zsh is absent
-# too, which is why /etc/passwd does not point root at it.
+# Deliberately absent: archinstall (Halcora ships its own installer) and
+# releng's rescue toolchain (irssi, nmap, testdisk, clonezilla and ~40 others).
+# zsh is absent too, which is why /etc/passwd does not point root at it.
 
 # --- base system ---
 base

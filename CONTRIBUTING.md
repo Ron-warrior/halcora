@@ -28,7 +28,7 @@ is testing, screenshots and plain bug reports.
 - **Do not weaken a check** to make a failure go away. Fix the cause, or say in
   the issue why the check is wrong.
 - **Keep the palette in `halcora-theme-hyperos`.** CI fails if a literal colour
-  appears elsewhere.
+  appears elsewhere, apart from the brand assets in `halcora-branding`.
 - **No Apple or Microsoft logos or trademarks.** See [docs/LEGAL.md](docs/LEGAL.md).
 
 ## How to send a change
@@ -36,8 +36,9 @@ is testing, screenshots and plain bug reports.
 1. Fork the repository and create a branch.
 2. Make your change. Run the checks locally if you can: `bash -n` on shell files
    is the minimum.
-3. Open a pull request. The **Check** workflow runs on every pull request and the
-   **ISO** workflow builds both images. Neither needs anything on your machine.
+3. Open a pull request. The **Check** workflow runs on every pull request; the
+   **ISO** workflow builds both images for pull requests that change `iso/`,
+   `packages/`, `scripts/` or its workflow. Neither needs anything on your machine.
 4. Say in the pull request what you ran and what the result was.
 
 If you are an AI agent, read `AGENTS.md` first: it describes the working loop and

@@ -84,11 +84,11 @@ can read the repository and nothing else.
 
 ## Picking up the packages
 
-    The packages on main have never been built. Read docs/STATE.md first.
+    The packages on main are built by CI on every ISO run, but have never been
+    booted in an image or tried on a real desktop. Read docs/STATE.md first.
 
-    `packages/build.sh` has never completed. Everything on `main` under iso/ is
-    built by CI; nothing under packages/ is. Say which you mean when you say
-    "verified".
+    `packages/install-existing-plasma.sh` has never been run on a real Plasma
+    desktop. Say which you mean when you say "verified".
 
     Do not merge or rewrite history without telling me first.
 

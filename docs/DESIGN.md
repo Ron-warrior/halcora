@@ -23,9 +23,9 @@ distro" but a friendliness project with a HyperOS face.
   (Regular, Medium, SemiBold, Bold).
 - Monospace: the base system's default; do not add one.
 - **MiSans is offered, never bundled.** Xiaomi's licence forbids redistributing
-  the font files. First-run offers a download link to `hyperos.mi.com` and
-  installs it into the user's own font directory if they accept. Do not ship it
-  in a package, an ISO, a Flatpak or a release tarball.
+  the font files. First-run offers to open Xiaomi's page at
+  `https://hyperos.mi.com`, where the user downloads and installs it themselves.
+  Do not ship it in a package, an ISO, a Flatpak or a release tarball.
 - No SF Pro, no SF Symbols. Apple's licences restrict both to designing for
   Apple platforms. The macOS *impression* has to be achieved with Inter and a
   free icon set.
@@ -111,5 +111,7 @@ minimum (two per layout, light and dark).
 
 Two exist, in `packages/halcora-branding/wallpapers/`: `halcora-light.svg` and
 `halcora-dark.svg`. They are vector, so they re-render at any resolution and can
-be edited as text. The other four are layout-specific and there is nothing yet to
-differentiate them by, so they wait for the layouts to actually be visible.
+be edited as text. They ship in the `halcora-branding` package, which is built in
+CI but deliberately not in the image yet. The other four are layout-specific and
+there is nothing yet to differentiate them by, so they wait for the layouts to
+actually be visible.

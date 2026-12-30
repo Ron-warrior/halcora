@@ -14,7 +14,7 @@
 #                it is the first thing a Windows user notices going wrong, and
 #                an explicit value is harder to lose than an inherited default.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-defaults
 pkgver=0.1.0

@@ -13,7 +13,7 @@
 #   2. It installs packages with `sudo` if a tool is missing. A PKGBUILD must
 #      declare its tools and fail, not mutate the build host.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
 
 pkgname=halcora-cursors-whitesur
 pkgver=20250405.e190baf

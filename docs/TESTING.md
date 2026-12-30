@@ -15,6 +15,8 @@ information out of it rather than "it didn't work".
   has never been run. Do not use the machine holding your only copy of anything.
 - A USB stick, 4 GB or more.
 - The ISO: https://github.com/Ron-warrior/halcora/releases/tag/prealpha
+  (use the newest date; `halcora-full` for a desktop, `halcora-lite` for a
+  budget laptop).
 - Optional but very useful: a phone camera.
 - Note the machine's GPU, and **check whether Secure Boot is on**.
 
@@ -30,8 +32,9 @@ Verify the download first:
 
     sha256sum halcora-*.iso
 
-It must match the `SHA256SUMS` asset on the release page. If it does not, stop:
-the download is corrupt and every later result will be a lie.
+The hash must match the line for that file in the `SHA256SUMS` asset on the
+release page. If it does not, stop: the download is corrupt and every later
+result will be a lie.
 
 Write the ISO to the USB stick with whatever you normally use (Rufus, Etcher,
 `dd`). **Rufus in "DD mode".** ISO mode writes a filesystem that will not boot
@@ -42,21 +45,31 @@ the way archiso expects.
 Do these in order. After each, note the result — the failures are the useful part.
 
 1. Boot the USB stick. UEFI first; if it will not, try the BIOS/legacy entry.
-2. Does the boot menu appear? How many entries, and what do they say?
-3. Does it reach a graphical login, and does it log in by itself to a `live`
-   session without asking for a password? The live session is **X11 on purpose**,
-   not Wayland: the installer runs as root through pkexec, and a root Qt
-   application cannot reach a user's Wayland socket. The installed system is
-   unaffected.
-4. Does the Plasma desktop appear? Is it the stock blue Plasma look (expected) or
-   something broken?
-5. Right-click the desktop → does the application launcher open?
-6. Open Firefox. Does it start, and does it have network?
-7. Open Dolphin. Does it show `live`'s home?
-8. Is there sound? Open System Settings → Audio and see whether devices appear.
-9. Look for an **"Install Halcora"** entry in the application launcher. Does it
-   appear, and does clicking it open a window (it will ask for a password via
-   pkexec; the live account has none, so just confirm a dialogue appears)?
+2. Does the boot menu appear? On UEFI there should be a default entry and a
+   second one marked **(NVIDIA)**. How many entries are there, and what do they
+   say? (BIOS has a single entry.)
+3. Does SDDM autologin to a `live` session without asking for a password? The
+   live session is **Wayland** (`Session=plasma` in the SDDM drop-in). Record
+   whether a graphical session starts at all.
+4. Does a dialog appear at first login, titled **Welcome to Halcora**, asking
+   whether to start with the Windows-style layout or the macOS-style layout
+   (buttons **Windows** and **macOS**)? Which layout did you pick? A second
+   dialog should offer to open Xiaomi's MiSans page — say whether it appeared.
+5. Does the Plasma desktop appear? Expected, if the Halcora packages loaded: the
+   chosen layout with the HyperOS colour scheme, icons and window decoration.
+   Record what you actually see. **Stock Breeze blue with default icons** means
+   the Halcora packages did not apply — that is an important bug, not taste.
+6. Right-click the desktop → does the application launcher open?
+7. Open Firefox (full image only; the lite image has no browser). Does it start,
+   and does it have network?
+8. Open Dolphin. Does it show `live`'s home? Open Konsole; does it start?
+9. Is there sound? Open System Settings → Audio and see whether devices appear.
+10. Look for an **"Install Halcora"** entry in the application launcher. Does it
+    appear, and does clicking it open a Konsole window titled "Install Halcora"
+    running the installer without asking for a password? (The live account has
+    no password; a polkit rule lets it run only this script. If it asks for a
+    password or does nothing, report that.) **Do not go past the first disk
+    prompt** unless you are doing the install test.
 
 Then reboot without installing. Booting is the test; installing is the next one.
 
@@ -64,13 +77,21 @@ Then reboot without installing. Booting is the test; installing is the next one.
 
 Only on a sacrificial disk.
 
-1. Launch "Install Halcora".
-2. Walk through. Note every screen, especially the partition screen and the user
-   screen.
-3. Let it finish. Reboot, removing the USB stick.
-4. Does the installed system boot to its own login screen?
-5. Does the account you created log in with the password you gave?
-6. If **not** bootable: is there a GRUB menu at all, or a black screen, or
+1. Launch **Install Halcora**.
+2. The installer lists the disks and asks for a disk name (for example `sda` or
+   `nvme0n1`). Note every prompt and what you typed. It should refuse the disk
+   the live system is running from, then ask you to type the disk name again to
+   confirm.
+3. It asks for your name, a username and a password (typed twice, at least 4
+   characters).
+4. It partitions the disk: on UEFI a 512 MiB EFI partition and one ext4 root
+   partition; on BIOS a single bootable partition. Then it copies the live
+   system, writes `/etc/fstab`, creates your account, and installs GRUB.
+5. It should end with `Halcora is installed on /dev/…` and tell you to remove
+   the installation medium and restart.
+6. Does the installed system boot to a login screen of its own (no autologin)?
+7. Does the account you created log in with the password you gave?
+8. If **not** bootable: is there a GRUB menu at all, or a black screen, or
    `grub>`? That distinction is the single most valuable thing in the report.
 
 ## If it does not boot at all
@@ -106,16 +127,20 @@ Copy this, fill it in, send it back verbatim. Skim-reading a vague description
 costs the agent a 40-minute build cycle.
 
     Machine:        (CPU / GPU / RAM, Secure Boot on or off, UEFI or BIOS)
-    ISO sha256:     (matched the release? yes/no)
+    ISO:            (full or lite, filename, SHA256SUMS matched: yes/no)
     USB tool:       (Rufus DD / Etcher / dd / …)
 
-    Boot menu:      (appeared? entries visible?)
-    Live session:   (login? desktop? which look?)
+    Boot menu:      (appeared? entries visible? NVIDIA entry present?)
+    Live session:   (autologin? which session? desktop?)
+    First-run:      (dialog appeared? layout chosen? MiSans dialog?)
+    Look:           (Windows layout / macOS layout / Breeze / broken / other)
     Launcher:       (opens? "Install Halcora" present?)
     Network:        (yes/no — wired or wireless)
     Sound:          (yes/no)
+    Firefox:        (full only — starts? has network?)
     Dolphin:        (opens? home shown?)
-    Installer:      (opens? which screen did it stop on?)
+    Installer:      (opens in Konsole? asked for password? stopped at which prompt?)
+    Install:        (completed? rebooted? login screen? logged in?)
     journalctl -b -p err:  (paste, or "no shell available")
 
     First thing that went wrong:
@@ -124,21 +149,24 @@ costs the agent a 40-minute build cycle.
 
 ## What not to bother reporting
 
-- Subjective taste about the look. There is no skin yet; it is stock Plasma on
-  purpose, and TASK-6 handles that.
-- Missing applications. The package list is deliberately minimal.
+- Subjective taste about the look. The theme is untested, not finished; report
+  what appeared (see the "Look" line above), not whether you like it.
+- Missing applications in the lite image. It is lite on purpose.
 - That it is not Windows. That is the point of the project.
-
 
 ## The Windows route
 
-On Windows, `windows/Halcora.cmd` runs the same ISO in a QEMU window, so the
-Windows disk is never touched. See `windows/README.md` for the steps.
+On Windows, download **Halcora.exe** from the same release and double-click it.
+It installs QEMU through `winget` if needed, downloads the image on first run,
+checks it against `SHA256SUMS`, and opens the desktop in a separate QEMU window
+titled Halcora. The Windows disk is not touched; everything is written inside
+`%LOCALAPPDATA%\Halcora`. `windows/Halcora-VM.ps1` is the PowerShell fallback:
 
-Add these to the report template:
+    powershell -ExecutionPolicy Bypass -File Halcora-VM.ps1
 
-    Route:          (Halcora.cmd / other)
-    Launcher:       (opened? which step did it stop on?)
-    Accelerator:    (WHPX or TCG? the launcher prints which)
-    Window:         (appeared? resolution? mouse captured?)
-    Boot time:      (seconds from window to desktop, roughly)
+See `windows/README.md` for details. Add these to the report template:
+
+    Route:          (Halcora.exe / Halcora-VM.ps1)
+    Launcher:       (opened? which step did it stop on? QEMU installed?)
+    Window:         (separate Halcora window appeared? resolution? mouse?)
+    Boot time:      (seconds from starting to desktop, roughly)

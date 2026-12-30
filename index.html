@@ -138,17 +138,18 @@
     </p>
     <aside class="notice" style="margin-top:-8px">
       <strong>Status: prealpha, never booted yet.</strong> The image builds and
-      downloads; nobody has booted it on real hardware or in a VM. The first boot
-      report moves the project a long way: see
+      downloads; nobody has booted it on real hardware or in a VM, so the Halcora
+      look inside it is untested. The first boot report moves the project a long
+      way: see
       <a href="https://github.com/Ron-warrior/halcora/blob/main/docs/TESTING.md">docs/TESTING.md</a>.
     </aside>
   </header>
 
   <aside class="notice">
     <strong>This page is the browser version of the sizing rule in Halcora.exe.</strong>
-    A browser cannot start a virtual machine, cannot boot Halcora, and cannot read
-    how much memory you are using, so you type that in. Halcora.exe does the real
-    work on Windows. The checks at the bottom run the same rule against known cases.
+    A browser cannot run Halcora's virtual machine or read how much memory you are
+    using, so you type the figures in. Halcora.exe does the real work on Windows.
+    The checks at the bottom run the same rule against known cases.
   </aside>
 
   <section class="card">
@@ -221,8 +222,8 @@
     <h2>Which image this PC would get</h2>
     <p class="muted" style="margin-top:0">
       Two images are built from the same profile and differ only in what is
-      installed. Halcora.exe picks one from your memory and cores; you can
-      disagree with it.
+      installed. Halcora.exe picks one from your memory and cores: 8 GB and four
+      cores or more gets the full image, anything less gets lite.
     </p>
     <ul class="checks" id="tiers"></ul>
   </section>
@@ -269,14 +270,14 @@ const TIERS = [
   {
     id: 'full',
     name: 'Full',
-    needs: '8 GB of memory, 4 cores, 8 GB of disk',
-    gets: 'Plasma, the whole KDE application set, the store and a browser',
+    needs: '8 GB of memory and 4 cores',
+    gets: 'Plasma, KDE applications (Dolphin, Kate, Ark, Gwenview, Okular, KCalc, Konsole), Discover with Flatpak, Firefox, printing and Bluetooth',
   },
   {
     id: 'lite',
     name: 'Lite',
-    needs: '4 GB of memory, 2 cores, 6 GB of disk',
-    gets: 'The same Plasma, theme and installer, with no KDE app suite, store, Flatpak, browser, printing or Bluetooth',
+    needs: '4 GB of memory and 2 cores',
+    gets: 'The same Plasma desktop, theme, layouts and installer, without Discover, Flatpak, Firefox, printing, Bluetooth or the extra KDE apps',
   },
   {
     id: 'browser',

@@ -12,18 +12,21 @@ Read `AGENTS.md` first if you have not.
 
 Halcora is an Arch Linux distribution built by archiso. We do not write a
 desktop: we package KDE Plasma and change its Global Theme, which is a bundle of
-panel layout, colours, icons, cursor and window decoration as plain files. We do
-not write an installer: we configure Calamares, which unpacks the live system's
-squashfs image onto the target disk. So almost all "our" code is configuration,
-and the two scripts in `scripts/` are genuinely small. The design goal is that
+panel layout, colours, icons, cursor and window decoration as plain files. We
+do not use Calamares any more: Halcora installs itself with a bash script,
+`iso/overlay/usr/local/bin/halcora-install`, which unpacks the live system's
+squashfs image onto the target disk (ADR-17). So almost all "our" code is
+configuration, and the scripts are genuinely small. The design goal is that
 someone arriving from Windows finds nothing to relearn, and the visual goal is
-HyperOS on top of a Windows-shaped skeleton. None of it has been tested.
+HyperOS on top of a Windows-shaped skeleton. None of it has been booted or tried
+on a desktop.
 
 ## What "verified" means here
 
 Three different claims get confused. Keep them apart in everything you write:
 
-- **"CI is green"** — GitHub built an ISO. Checkable by you. Say only this.
+- **"CI is green"** — GitHub built the packages and the ISO. Checkable by you.
+  Say only this.
 - **"The human booted it"** — checkable only via their report. Quote it.
 - **"It works"** — never say this. You cannot know.
 
@@ -33,13 +36,13 @@ Three different claims get confused. Keep them apart in everything you write:
 
 ### P1 — Change the package set
 
-1. Read `iso/profile/packages.x86_64`.
-2. Edit it. One package name per line, `#` comments allowed.
+1. Read `iso/profile/packages-full.x86_64` and `iso/profile/packages-lite.x86_64`.
+2. Edit the right one. One package name per line, `#` comments allowed.
 3. Confirm each name exists: https://archlinux.org/packages/?q=NAME
    (a name that does not exist fails the build with `target not found`).
-4. Remember the 2 GiB limit in `docs/STATE.md`. Prefer removing something to
-   adding something.
-5. Commit, push to `main`, read the `ISO` workflow result.
+4. Remember the 2 GiB limit in `docs/STATE.md`. The full image has about 150 MiB
+   of headroom. Prefer removing something to adding something.
+5. Commit, push to `main`, read the `Check` and `ISO` workflow results.
 
 ### P2 — Add or change a file in the live system
 
@@ -57,7 +60,9 @@ wins over anything a package ships.
 
 Only `iso/build.sh`. It must stay runnable as `bash iso/build.sh`. If you add a
 step, put it before the final `mkarchiso` call, and keep the comments explaining
-*why* — they are the only defence the next agent has.
+*why* — they are the only defence the next agent has. The Halcora package names
+it appends are checked against `packages/*/PKGBUILD` by `check.yml`; keep one
+name per line there.
 
 **Never** vendor archiso's `releng` profile into this repo. `build.sh` copies it
 from `/usr/share/archiso/configs/releng` at build time. That is deliberate: it
@@ -67,12 +72,15 @@ little in it.
 ### P4 — Read a CI failure
 
 1. Open the `ISO` workflow run on GitHub, or use the checks tool.
-2. Read the **last** failing step, not the first line of the log.
+2. Read the **last** failing step, not the first line of the log. The package
+   build step prints its last lines in an annotation.
 3. Match it against the table below.
 4. Fix exactly that. Push. Do not bundle a second speculative fix.
-5. `iso.yml` only triggers on pushes to `main`. A push to a feature branch runs
-   the fast `Check` workflow and nothing else, so an `iso/` change on a branch is
-   **unbuilt** until it lands on `main` or someone uses Run workflow on that
+5. `iso.yml` only triggers on pushes to `main` that touch `iso/**`,
+   `packages/**`, `scripts/**` or `.github/workflows/iso.yml`, on pull requests
+   that touch those, and on manual `workflow_dispatch`. A push to a branch or a
+   docs-only push runs `Check` and nothing else, so an `iso/` change on a branch
+   is **unbuilt** until it lands on `main` or someone uses Run workflow on that
    branch. Say "unbuilt", never "unchanged".
 
 ### P5 — Update the state
@@ -90,21 +98,18 @@ trust it.
 
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
-2. Expect it to fail the first time. Neither `PKGBUILD` has ever been built, and
-   "upstream's install.sh was read carefully" is not the same claim as "it
-   builds".
+2. All eleven packages built in CI on 2026-12-27, but none has been tried on a
+   real desktop. "CI built it" is not "the theme looks right".
 3. Fix exactly the thing it names, rerun, then commit. Do not add a package, and
    do not relax a check, to make a failure go away.
-4. If a layout package builds, `plasma-apply-lookandfeel --list` on a Plasma 6
-   machine should show `org.halcora.lookandfeel.win` and `.macos`. That is the
-   check that the rename worked, and no CI job can do it.
-5. Once the repository builds, an image that contains the packages is one
-   environment variable away:
+4. On a Plasma 6 machine, `plasma-apply-lookandfeel --list` should show
+   `org.halcora.lookandfeel.win` and `.macos`. That is the check that the rename
+   worked, and no CI job can do it.
+5. An image that contains the packages is one environment variable away:
 
-       sudo HALCORA_STAGE=… HALCORA_REPO=… ./iso/build.sh
+       sudo HALCORA_REPO=$PWD/packages/repo bash ./iso/build.sh
 
-   Without `HALCORA_REPO` the ISO is unchanged, which is why CI can keep
-   building it before any of this works.
+   CI always sets `HALCORA_REPO` now; without it the ISO builds with stock Plasma.
 
 ---
 
@@ -119,20 +124,27 @@ trust it.
   `pacman -S` before a `pacman -Sy`. `archlinux:latest` ships no package
   databases at all. The first pacman command in that workflow must sync them.
   Do not "fix" this by adding the package to a list.
+- **`Build Halcora packages` fails in `ISO`** — read the annotation, which holds
+  the last lines of the package build log. Run 15 failed because the theme
+  package copied into parent directories that did not exist; `e13c4f4` created
+  them. Fix the named package, not the workflow.
+- **`HALCORA_REPO has no built packages`** — `packages/build.sh` produced
+  nothing. Read its output.
 - **`No such file: /…` in `file_permissions`** — you listed a path that is not in
   the profile. Add the file, or drop the entry.
 - **`syslinux.cfg`/BIOS boot errors** — `bootmodes` includes `bios.syslinux`, so
-  `syslinux` must be in `packages.x86_64`. It was missing once.
-- **Calamares `cmake` fails on a missing KF6/Qt6 lib** — add the package to the
-  `pacman -S` line in `iso.yml`. The list mirrors the AUR recipe's dependencies.
-- **Calamares builds but the image's config is wrong** — check
-  `INSTALL_CONFIG=OFF` is still in `iso.yml`, and that `build.sh` copies only
-  `usr/` from the stage. Copying `etc/` replaces our config with upstream's.
-- **Release step 422** — almost certainly the 2 GiB cap. `iso.yml` now measures
-  the ISO first and says so; if the failure is the upload itself, remove packages.
+  `syslinux` must be in both package lists. It was missing once.
+- **Release step 422, or "exceeds the 2 GiB release asset limit"** — the full
+  image crossed GitHub's cap. Remove packages; do not weaken the measurement.
 - **`mkarchiso` finishes but no ISO in `out/`** — check `iso_name` and
   `install_dir` in `profiledef.sh`; `out/*.iso` is a glob and a naming change can
   put the file elsewhere.
+- **`install_dir matches the installer's squashfs path` fails in `Check`** —
+  `profiledef.sh`'s `install_dir` and `SQUASHFS_GLOB` in `halcora-install` must
+  name the same path. Change both or neither.
+- **`Nothing depends on Calamares any more` fails in `Check`** — a lowercase
+  `calamares` crept back into `iso/profile`, `iso/overlay` or `iso/build.sh`.
+  Remove it; the installer is `halcora-install` (ADR-17).
 - **`cd: no such file or directory: $srcdir/Something`** — the `source=` alias
   and the directory the build `cd`s into disagree. For a git source, makepkg
   checks out into a directory named after the alias, so the alias must be spelled
@@ -140,12 +152,14 @@ trust it.
   alias rather than the `cd`.
 - **The build log says "the Plasma style was NOT installed"** — the recolour map
   did not match anything in Fluent's `.svgz` files. Nothing is broken: the
-  palette, decoration and Kvantum config still install. To fix it, decompress one
-  style file on a machine with the sources, read its literals, and correct the map
-  in `halcora-theme-hyperos`. Do not remove the check to make the message go away.
+  palette, decoration and Kvantum config still install, and Plasma falls back to
+  Breeze for the desktop theme. To fix it, decompress one style file on a machine
+  with the sources, read its literals, and correct the map in
+  `halcora-theme-hyperos`. Do not remove the check to make the message go away.
 - **`gd-`/Qt apps look unstyled after a rebuild** — Kvantum keys its style on the
   directory name, so `HalcoraHyperOS.kvconfig` and `HalcoraHyperOS.svg` must both
   match `HalcoraHyperOS/`. Renaming one without the other silently disables it.
+  Also note Kvantum itself is not in either package list (only an optdepend).
 - **`makepkg` fails inside `build()`, running an upstream `install.sh`** — the
   upstream moved. Re-read its `install.sh` and its tree rather than guessing at
   flags, and bump the commit in `source=` and the version in `pkgver` together.
@@ -172,12 +186,13 @@ trust it.
 
 - Do not add translations, ARM support, or Windows application compatibility.
 - Do not add a second package manager, build system, or dependency.
+- Do not add Calamares back (ADR-17).
 - Do not "clean up" files the task did not ask about. This repo is small and
   deliberately sparse; apparent dead ends are usually documented decisions.
 - Do not rewrite `docs/DECISIONS.md` decisions to match what you did. If you
   disagree with one, say so in your reply.
-- Do not invent upstream behaviour — Calamares module names, Plasma theme ids,
-  archiso variables. If you have not read it, say you have not read it.
+- Do not invent upstream behaviour — Plasma theme ids, archiso variables, package
+  names. If you have not read it, say you have not read it.
 - Do not create a GitHub release by hand. CI owns the `prealpha` tag.
 - Do not promise a fix. Report what you changed and what CI said.
 
@@ -192,18 +207,19 @@ trust it.
 - **`airootfs`** — the live system's root filesystem, before it is packed.
 - **overlay** — our files copied over `airootfs`. `iso/overlay/` here.
 - **squashfs** — the compressed read-only image the live system boots from.
-- **Calamares** — the installer. Not in the Arch repos; CI builds it from
-  Codeberg tag `v3.4.3`.
-- **`unpackfs`** — the Calamares module that copies the live squashfs to disk.
-  This is why the installed system is exactly the live system.
+- **`halcora-install`** — our installer (ADR-17), started by `halcora-installer`
+  through pkexec in a Konsole window. Erases the disk it is pointed at.
+- **Calamares** — the installer this project used before ADR-17. Gone from
+  `iso/`; only inert branding files remain in the `halcora-branding` package.
 - **Global Theme / KFE / Look-and-Feel** — one Plasma package containing panel
   layout, colours, icons, cursor, decoration, splash. Swappable at runtime with
   `plasma-apply-lookandfeel`. This is the whole layout-switcher feature.
-- **SDDM** — the login screen. Ours autologins the `live` account.
+- **SDDM** — the login screen. Ours autologins the `live` account on Wayland
+  (`Session=plasma`).
 - **sysusers.d** — declarative user creation at boot. Our `live` user comes from
   `iso/overlay/etc/sysusers.d/live.conf`, not from a hand-written `/etc/passwd`.
 - **nouveau** — the open NVIDIA driver. The live session uses it; the proprietary
-  driver is a later task.
+  driver is a later task (ADR-16).
 - **`prealpha`** — the single moving pre-release tag CI publishes to.
 
 ---
@@ -212,13 +228,12 @@ trust it.
 
 It will have. Check, in this order:
 
-1. `git log --oneline -15` — what happened since `8767d41`, the merge that first
-   put the packages on `main`.
-2. `docs/STATE.md` — does anything say it is built? If not, nothing is.
+1. `git log --oneline -15` — what happened since the commit in `docs/STATE.md`.
 2. `docs/STATE.md` — the previous agent's verified state. Trust its *dates*, not
    its optimism.
-3. `docs/TASKS.md` — which checkboxes are ticked. The first untutored one is yours.
-4. `git diff 33fee82..HEAD --stat` — the shape of the change.
+3. `docs/TASKS.md` — which checkboxes are ticked. The first unfinished one is
+   yours.
+4. `git diff <last verified commit>..HEAD --stat` — the shape of the change.
 
 Then re-verify the two facts that matter most, because they expire:
 

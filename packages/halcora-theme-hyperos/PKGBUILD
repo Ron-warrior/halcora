@@ -1,31 +1,27 @@
 # Maintainer: Halcora <noreply@github.com/Ron-warrior>
 #
-# The HyperOS palette: two colour schemes, and nothing else yet.
+# The HyperOS surface: colour schemes, window decoration, Kvantum config and a
+# best-effort Plasma style recolour.
 #
 # docs/DESIGN.md says the palette lives only here, so that both layouts wear it
 # without either layout package carrying a colour. That is why the layout
 # packages strip ColorScheme= from their Global Themes and this package provides
 # the schemes instead.
 #
-# Scope, stated plainly: this installs the palette and a recoloured window
-# decoration. It does NOT yet ship a Plasma style or Kvantum style, so a desktop
-# wearing these colours still has Fluent's (or Breeze's) shapes for its panels,
-# menus and Qt widgets. ADR-4 says this package starts as a recolour of Fluent's
-# geometry; that is done for the decoration and not for the rest, and the docs say
-# so rather than letting "the HyperOS theme" imply more than it is.
+# Scope, stated plainly: this installs the palette, a recoloured Aurorae window
+# decoration, a recoloured Kvantum config, and a Plasma style recolour that
+# decompresses Fluent's .svgz files and remaps colour literals. The Plasma style
+# literals have never been read, so if no file matches the map the style is
+# skipped with a build-log note rather than shipped in Fluent's colours. The
+# Kvantum .svg shapes are still Fluent's, so Qt widget shapes keep its shading.
+# None of this has been seen on a real desktop.
 #
-# When it is attempted: Fluent's Plasma style lives in
-# plasma/desktoptheme/Fluent/ (the `Fluent-dark` name is made by install.sh) and
-# its files are .svgz, gzipped. sed over them silently matches nothing, so the
-# recolour must gunzip, sed, gzip, and must take its source hex values from the
-# decompressed files rather than from a screenshot.
-#
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never booted.
 
 pkgname=halcora-theme-hyperos
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Halcora HyperOS palette and window decoration (Plasma style still to come)'
+pkgdesc='Halcora HyperOS palette, window decoration, Kvantum config and Plasma style recolour'
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')

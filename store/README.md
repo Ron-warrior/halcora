@@ -1,18 +1,24 @@
 # store — the curated storefront
 
-KDE Discover already is the store. What we add is a featured listing, which is a
-single configuration file plus one JSON document. No code, no custom storefront.
+KDE Discover already is the store. What we add is a featured listing: one JSON
+document and one configuration file, both shipped by `halcora-branding`, which is
+built in CI but deliberately not in the image yet. No code, no custom storefront.
 
 ## The mechanism
 
-`/usr/share/discover/featuredurlrc`, shipped by `halcora-branding` and dropped
-into the ISO via `airootfs`:
+`halcora-branding` installs:
 
-    [Software]
-    FeaturedListingURL=https://<our-host>/featured.json
+- `/etc/xdg/featuredurlrc`:
 
-Discover fetches that URL and populates its "Editor's Choice" section from it.
-The schema reference is KDE's own live listing:
+      [Software]
+      FeaturedListingURL=file:///usr/share/halcora/featured.json
+
+- `/usr/share/halcora/featured.json` — twelve `appstream://` ids chosen for
+  recognisability: Firefox, Thunderbird, VLC, LibreOffice, GIMP, Kdenlive,
+  Spotify, Steam, Discord, Signal, Telegram, OBS Studio.
+
+Discover fetches that URL and populates its "Editor's Choice" section. The
+schema reference is KDE's own live listing:
 
     https://autoconfig.kde.org/discover/featured-5.9.json
 
@@ -29,22 +35,17 @@ which is a content problem, not a code problem.
   only Flatpak in the UI and keeping pacman for our own packages, because a
   user who has never encountered a Python dependency should not meet one by
   accident.
-- **Hosting.** Static hosting of one JSON file. Trivial; not yet chosen.
-- **The featured list itself.** Phase 4 content work: browsers, media players,
-  office, image viewing, a notes app. Deliberately not a long tail — twelve good
-  entries beat four hundred.
 
-## Not yet written
+## Not verified
 
-Nothing — but nothing is verified either. `featured.json` and `featuredurlrc`
-exist, modelled on KDE's own live listing
-(`https://autoconfig.kde.org/discover/featured-5.9.json`), which is a plain JSON
-array of `appstream://` ids. Nobody has loaded them in Discover.
+`featured.json` and `featuredurlrc` exist, and the `Check` workflow verifies that
+the JSON parses and that every entry starts with `appstream://`. Nobody has
+loaded them in Discover, and `halcora-branding` is not in the image, so the
+listing is not active in the prealpha ISOs.
 
 The URL is `file:///usr/share/halcora/featured.json`, so no hosting is needed.
 That works only because the file ships with `halcora-branding`; if the list ever
 needs to change without a package update, it has to move to a URL and be hosted.
 
-The twelve entries are chosen for recognisability rather than completeness: a
-Windows user should see names they know. Every id assumes a Flatpak remote is
-enabled, which is Discover's job and not this file's.
+Every id assumes a Flatpak remote is enabled, which is Discover's job and not
+this file's. The lite image has neither Discover nor Flatpak.

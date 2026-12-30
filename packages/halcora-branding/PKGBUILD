@@ -1,17 +1,16 @@
 # Maintainer: Halcora <noreply@github.com/Ron-warrior>
 #
-# Halcora's identity: os-release and the installer's branding.
+# Halcora's identity: os-release, wallpapers, store listing and placeholder
+# branding artwork.
 #
-# NOT WIRED IN YET. iso/overlay/etc/calamares/settings.conf still says
-# `branding: default`, deliberately: the first boot test is the most valuable
-# data this project can get, and changing what the installer looks like before
-# that test would blur it. Switching to `branding: halcora` is a one-line change
-# once the ISO can install packages from our repository.
+# BUILT IN CI BUT NOT IN THE IMAGE. iso/build.sh deliberately leaves this
+# package out: installing it would replace /etc/os-release and ship wallpapers
+# and branding before the first boot test has happened.
 #
-# The logo is a placeholder mark, not identity work. It exists so Calamares has
-# something rather than an empty space.
+# The Calamares branding files are inert: Halcora installs itself now (ADR-17),
+# and the logo is a placeholder mark, not identity work.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never installed on a desktop.
 
 pkgname=halcora-branding
 pkgver=0.1.0
@@ -20,12 +19,9 @@ pkgdesc='Halcora identity: os-release and Calamares branding (not yet used by th
 arch=('any')
 url='https://github.com/Ron-warrior/halcora'
 license=('GPL-3.0-or-later')
-# No depends on calamares on purpose. Calamares is not in any pacman
-# repository — CI builds it from Codeberg — so a dependency on it could never be
-# satisfied by pacman, and `pacman -U` would refuse the package even on a machine
-# where Calamares is installed from our own build. The branding is inert without
-# Calamares, which is a weaker guarantee than a dependency and the only honest
-# one available.
+# No dependencies: the branding files are inert without an installer that reads
+# them. Halcora no longer uses Calamares (ADR-17); the files stay in the package
+# as placeholder artwork until a Halcora installer branding story exists.
 depends=()
 source=()
 sha256sums=()

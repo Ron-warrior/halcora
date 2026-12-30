@@ -5,8 +5,8 @@ https://github.com/Ron-warrior/halcora/releases/tag/prealpha and double-click it
 No installer, no .NET runtime, nothing to configure.
 
 Halcora runs as a window inside Windows. It does not replace Windows, and it
-cannot touch your Windows disk: the installer writes to a single file in
-`%LOCALAPPDATA%\Halcora`.
+never changes your Windows installation: the downloaded image, the virtual disk
+and the launcher's state all live under `%LOCALAPPDATA%\Halcora`.
 
 **Status: never run on Windows.** `Halcora.exe` is compiled and its sizing logic
 is self-tested by CI on a real Windows machine, but nobody has double-clicked it.
@@ -16,7 +16,8 @@ Every step reports what it was doing when it fails.
 
 It says what it is taking before it takes it — how much memory, how many cores —
 then downloads the image on first run, checks it against the release's checksum,
-and starts the virtual machine.
+and starts the virtual machine. It chooses the full image on a machine with
+8 GB of RAM and 4 cores or more, and the lite image below that.
 
 **How much it takes.** Computed every launch from what is actually free. On a
 16 GB PC with 6 GB in use there is 10 GB free, so Halcora takes 9 GB and leaves

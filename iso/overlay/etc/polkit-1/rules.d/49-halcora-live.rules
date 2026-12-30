@@ -8,8 +8,8 @@
 // The grant is one user, one action, one program path. It used to name a
 // Calamares helper; Halcora now installs itself, so it names that instead.
 //
-// This file is one of the live-session leftovers the installer has to remove
-// (iso/README gap 5).
+// This file is one of the live-session leftovers halcora-install deletes
+// before the installed system boots.
 
 polkit.addRule(function (action, subject) {
     if (subject.user !== "live") {

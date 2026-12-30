@@ -3,11 +3,11 @@
 # The Windows import tool. ADR-10 is the specification: mount read-only, refuse a
 # dirty volume, never write to the Windows side.
 #
-# A Calamares module wrapping this is phase 4 and would run at install time; the
-# script works on its own from a terminal, which is the version that can be
-# iterated on without an installer that has never completed an install.
+# Running it from the installer is phase 4; the script works on its own from a
+# terminal, which is the version that can be iterated on without an installer
+# that has never completed an install.
 #
-# Nothing in this file has been built.
+# Built in CI by the ISO workflow (2026-12-27); never run.
 
 pkgname=halcora-migrate
 pkgver=0.1.0
