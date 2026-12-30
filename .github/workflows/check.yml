@@ -200,7 +200,10 @@ jobs:
           EOF
           bash "$helper" "$tmp/fixture" HalcoraHyperOS
           if ! cmp -s "$tmp/fixture" "$tmp/expected"; then
-            echo '::error::the rewrite changed more or less than the [plasmarc][Theme] name= line'
+            expected=$(tr '\n' '|' <"$tmp/expected")
+            actual=$(tr '\n' '|' <"$tmp/fixture")
+            printf '::error::the rewrite changed more or less than the [plasmarc][Theme] name= line; expected=%s actual=%s awk=%s\n' \
+              "$expected" "$actual" "$(awk --version 2>&1 | head -n1)"
             exit 1
           fi
 
