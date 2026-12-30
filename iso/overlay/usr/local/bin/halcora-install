@@ -27,7 +27,11 @@
 # the image's /boot is empty (archiso keeps the kernel and initramfs on the
 # ISO), so GRUB wrote a grub.cfg with no Linux entry and the disk stopped at
 # `grub>`; and useradd copied only /etc/skel, so the layout chosen in the live
-# session was left behind in /home/live. The test report is in
+# session was left behind in /home/live. The next installed-system proof found
+# a third: deleting /etc/machine-id made systemd treat the first installed boot
+# as a first boot and apply its preset policy, which re-enabled
+# systemd-networkd and its wait-online unit; the installer now generates a
+# machine ID in the target and masks the networkd units. The test report is in
 # docs/boot-proof/README.md.
 
 set -euo pipefail
@@ -136,8 +140,10 @@ label: gpt
 size=${ESP_MB}MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name=ESP
 type=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709, name=root
 EOF
-    esp="$(lsblk -lno PATH "$device" | sed -n 2p)"
-    root="$(lsblk -lno PATH "$device" | sed -n 3p)"
+    # Ask for partition numbers, not line numbers, so the ESP and root are
+    # always the partitions just created even if lsblk lists them differently.
+    esp="$(lsblk -lnpo PATH,PARTN "$device" | awk '$2 == 1 { print $1; exit }')"
+    root="$(lsblk -lnpo PATH,PARTN "$device" | awk '$2 == 2 { print $1; exit }')"
     mkfs.fat -F32 -n ESP "$esp" >/dev/null
 else
     # BIOS: a single bootable MBR partition holds everything.
@@ -208,9 +214,28 @@ done
 # pcscd) point at units that are not in this package set.
 find "$TARGET/etc/systemd/system" -xtype l -delete
 
+# NetworkManager manages the network, as in the live image; networkd is not
+# used. The live wants were removed above, but deleting /etc/machine-id made
+# systemd treat the first installed boot as a first boot and apply its preset
+# policy, which re-enables systemd-networkd.service and
+# systemd-networkd-wait-online.service (90-systemd.preset); wait-online then
+# failed when no link came up. Mask the networkd units in the target so the
+# preset policy cannot re-enable them, and generate a real machine ID now so
+# the installed system starts clean (not as a systemd first boot).
+for unit in systemd-networkd.service systemd-networkd.socket \
+            systemd-networkd-wait-online.service; do
+    ln -sfn /dev/null "$TARGET/etc/systemd/system/$unit"
+done
+
 # Generated fresh for this machine. Copying the live one would make two machines
-# share an identity.
-rm -f "$TARGET/etc/machine-id"
+# share an identity. Run inside the chroot: in a chroot
+# systemd-machine-id-setup skips /run/machine-id and the KVM UUID, so it cannot
+# copy the live session's runtime ID. Drop the D-Bus copy too so the setup
+# cannot reuse an image-build ID from it.
+rm -f "$TARGET/etc/machine-id" "$TARGET/var/lib/dbus/machine-id"
+arch-chroot "$TARGET" systemd-machine-id-setup
+grep -Eq '^[0-9a-f]{32}$' "$TARGET/etc/machine-id" ||
+    die "systemd-machine-id-setup did not write a valid /etc/machine-id"
 
 # Drop SDDM autologin, but keep the login screen settings (numlock and the
 # Breeze greeter) the live drop-in happened to carry.

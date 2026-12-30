@@ -192,13 +192,17 @@ jobs:
           body: |
             Built from ${{ github.sha }}.
 
-            An early prealpha image. The 2026.12.30 full image booted in QEMU/KVM
-            to the live KDE Plasma 6 Wayland desktop, and the first installer run
-            showed that the installed disk could not boot; this build fixes that.
-            Boot and install reports, screenshots, asset sizes and SHA-256 hashes
-            are in docs/boot-proof. UEFI, the macOS layout, network, sound and
-            real hardware are untested; anything not recorded in docs/boot-proof
-            has not been tested.
+            An early prealpha image. The 2026.12.30 full image from e4c51f7
+            installed to a blank disk in QEMU/KVM (BIOS) and rebooted to the
+            installed KDE Plasma 6 Wayland desktop with the Windows layout,
+            Halcora wallpaper, Kvantum widgets and HyperOS-light colours kept.
+            This build generates a fresh /etc/machine-id in the target and masks
+            systemd-networkd so the first installed boot starts clean without
+            systemd-networkd-wait-online.service failing. Boot and install
+            reports, screenshots, asset sizes and SHA-256 hashes are in
+            docs/boot-proof; anything not recorded there has not been tested.
+            The macOS layout, network, sound, real hardware and Secure Boot are
+            untested.
 
             **Two images, same shell.**
 

@@ -119,8 +119,9 @@ tier a machine would get. It is a preview of a decision, not of the system.
   vector wallpapers (loose SVGs plus a Plasma wallpaper package), placeholder
   Calamares artwork and the store listing (`/usr/share/halcora/featured.json`
   plus `/usr/share/discover/featuredurlrc`). archiso appends `IMAGE_ID` and
-  `IMAGE_VERSION` to the branding `/etc/os-release` at build time; this has not
-  been checked in a reboot with branding yet.
+  `IMAGE_VERSION` to the branding `/etc/os-release` at build time; the installed
+  system from `e4c51f7` reported `NAME="Halcora"`, `IMAGE_ID=halcora-full` and
+  `IMAGE_VERSION=2026.12.30`.
 - Both layouts use `scripts/rewrite-lookandfeel-defaults`, which rewrites only
   the `name=` key under `[plasmarc][Theme]` and leaves other `name=` lines alone.
 - The Plasma style recolour map was verified against the pinned Fluent-kde tree
@@ -132,9 +133,11 @@ tier a machine would get. It is a preview of a decision, not of the system.
   confirmation, partitions and formats it, unpacks the squashfs, creates the
   user, copies the kernel into `/boot` and builds a normal initramfs, copies the
   live account's `~/.config` into the new account so the chosen layout, Kvantum
-  style and wallpaper persist, removes the live-session leftovers, and installs
-  GRUB for UEFI or BIOS. A polkit rule lets the passwordless `live` account run
-  exactly that script.
+  style and wallpaper persist, removes the live-session leftovers, generates a
+  fresh `/etc/machine-id` in the target, masks systemd-networkd (NetworkManager
+  owns the network) so systemd's preset policy cannot re-enable it on first
+  boot, and installs GRUB for UEFI or BIOS. A polkit rule lets the passwordless
+  `live` account run exactly that script.
 - Two UEFI boot entries: releng's default and a copy with
   `module_blacklist=nouveau,nouveau_drm nouveau.modeset=0` (ADR-8). The second
   boots the same kernel with the same absent proprietary driver; it is the entry
@@ -142,13 +145,16 @@ tier a machine would get. It is a preview of a decision, not of the system.
 
 ## Known gaps
 
-1. **Only BIOS/QEMU/KVM is booted, and most of the system is still untested.**
-   The 2026.12.30 full and lite images from `86c91e3` reached live Plasma 6
-   Wayland desktops in QEMU/KVM (BIOS/syslinux). The first installer run on the
-   full image produced an unbootable disk (`/boot` was empty and `grub.cfg` had
-   no Linux entry); the fixes are in this build. `docs/boot-proof/README.md`
-   records which screenshots exist and what is still unverified. UEFI, the
-   macOS layout, network, sound and real hardware remain untested.
+1. **Only QEMU/KVM is tested, and most of the system is still untested.**
+   The 2026.12.30 full ISO from `e4c51f7` installed on BIOS and rebooted to the
+   installed Plasma 6 Wayland desktop; the first install run on `86c91e3`
+   produced an unbootable disk (`/boot` was empty and `grub.cfg` had no Linux
+   entry) and `e4c51f7` fixed it. This build adds the fresh machine ID and the
+   networkd masks so the first installed boot no longer leaves
+   `systemd-networkd-wait-online.service` failed. `docs/boot-proof/README.md`
+   holds the evidence for every boot and install and lists what is still
+   unverified; real hardware, the macOS layout, network, sound and the other
+   items below remain untested unless that report says otherwise.
 2. **KDE's Welcome Center was fixed in `86c91e3`.** The pre-seeded
    `plasma-welcomerc` stops it auto-opening over Halcora's first-run dialog; the
    live boot screenshots in `docs/boot-proof/` show the Halcora dialog in front.
@@ -166,7 +172,8 @@ tier a machine would get. It is a preview of a decision, not of the system.
    at risk from a careless disk name.
 7. **The Plasma style recolour is partial.** Breeze base colours and 41
    untouched `.svgz` files remain. Kvantum's SVG shapes are still Fluent's.
-   Neither the Kvantum theme nor the recolour has been checked on screen yet.
+   The Windows layout with Kvantum and the HyperOS-light shell was captured in
+   QEMU, but this is not a pixel-level audit of the recolour.
 8. **The store listing has not been loaded in Discover.** The path is now the
    one Discover reads, but it is untested, and the lite tier has no Discover.
 9. **The lite tier has no browser and no store** until the user installs one.
