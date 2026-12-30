@@ -18,19 +18,22 @@ do not use Calamares any more: Halcora installs itself with a bash script,
 squashfs image onto the target disk (ADR-17). So almost all "our" code is
 configuration, and the scripts are genuinely small. The design goal is that
 someone arriving from Windows finds nothing to relearn, and the visual goal is
-HyperOS on top of a Windows-shaped skeleton. The full 2026.12.30 image booted in
-QEMU/KVM to the live Plasma desktop and applied the Windows layout on
-2026-12-30 (`docs/boot-proof/README.md`), and both the full and lite images
-built from `86c91e3` booted again that day with Welcome Center suppressed, the
+HyperOS on top of a Windows-shaped skeleton. On 2026-12-30 the live images
+built from `86c91e3` booted in QEMU/KVM with Welcome Center suppressed, the
 Halcora wallpaper selected after the Windows layout, and `C.UTF-8` active. The
 first install run, on the `86c91e3` full ISO, completed but left a disk that
 stopped at `grub>` (empty `/boot`, no Linux entry in `grub.cfg`). Commit
-`e4c51f7` fixed the installer; the rebuilt full ISO installed to a blank 20 GiB
-QEMU disk, rebooted to the installed Plasma desktop and kept the Windows
-layout, wallpaper, Kvantum and HyperOS-light colours. One installed unit still
-fails: `systemd-networkd-wait-online.service` (systemd's first-boot preset
-re-enables networkd because the installer removes `/etc/machine-id`; the test
-VM has no NIC).
+`e4c51f7` fixed the installer; its rebuilt full ISO installed to a blank 20 GiB
+QEMU disk and rebooted to the installed Plasma desktop, but left
+`systemd-networkd-wait-online.service` failed (removing `/etc/machine-id` made
+systemd's first-boot preset re-enable networkd; the VM has no NIC). Commit
+`7ee0d10` fixed that with a fresh machine ID and networkd masks in the target;
+the first UEFI attempt on `7ee0d10` then hit an `lsblk`/udev partition race at
+`mkfs.fat`, which `831c504` fixed with `udevadm settle` and a retry loop. On
+`831c504`, the full ISO installed and booted on **BIOS** and **UEFI/OVMF** and
+the lite ISO on **UEFI/OVMF**; all three print `systemctl --failed` → `0 loaded
+units listed.` Details: `docs/boot-proof/README.md` and
+`docs/boot-proof/831c504-install-notes.md`.
 
 ## What "verified" means here
 
@@ -53,7 +56,7 @@ Three different claims get confused. Keep them apart in everything you write:
 3. Confirm each name exists: https://archlinux.org/packages/?q=NAME
    (a name that does not exist fails the build with `target not found`).
 4. Remember the 2 GiB limit in `docs/STATE.md`. The booted and installed
-   `e4c51f7` full image is 1,992,196,096 bytes (1.86 GiB), leaving 155,287,552
+   `831c504` full image is 1,992,196,096 bytes (1.86 GiB), leaving 155,287,552
    bytes (~148.1 MiB) of headroom. Check the full image's size before adding
    packages. Prefer removing
    something to adding something.
@@ -114,9 +117,9 @@ trust it.
 
 1. `./packages/build.sh` as a normal user, never root. It runs `makepkg` per
    package directory and then `repo-add` into `packages/repo`.
-2. All eleven packages are built in CI on every ISO run. The 2026-12-30
-   full and lite live boots from `86c91e3` and the installed full system from
-   `e4c51f7` applied the Windows layout in QEMU and showed Kvantum
+2. All eleven packages are built in CI on every ISO run. The 2026-12-30 live
+   boots and the installed systems from `831c504` (full on BIOS and UEFI, lite
+   on UEFI) applied the Windows layout in QEMU and showed Kvantum
    (`widgetStyle=kvantum`), the HalcoraHyperOS Light colour scheme, the Halcora
    wallpaper and a styled Dolphin window; see `docs/boot-proof/`. The macOS
    layout and cursor theme have not been tried on a desktop, and the Plasma
@@ -178,13 +181,20 @@ trust it.
   `/etc/mkinitcpio.conf.d/archiso.conf`, run `mkinitcpio -P`, then assert
   `/vmlinuz-linux` and `initramfs-linux.img` are in `grub.cfg`. Do not ship an
   image without that.
-- **`systemd-networkd-wait-online.service` is `failed` on the installed
-  system** — the installer removes `/etc/machine-id`, so systemd's first boot
-  applies the preset policy and re-enables `systemd-networkd` and its
-  wait-online unit; with no NIC it times out (`Timeout occurred while waiting
-  for network connectivity.`). Not fixed yet. A fix would generate the machine
-  ID in the target (`systemd-machine-id-setup`) and/or mask the networkd units,
-  and needs a new ISO and another boot to prove.
+- **`mkfs.fat: unable to open : No such file or directory` after `sfdisk` on
+  UEFI** — this happened on the first UEFI install on `7ee0d10`: sfdisk created
+  `/dev/vda1` and `/dev/vda2` but `lsblk` ran before udev exposed them, so the
+  ESP path was empty. Fixed in `831c504`: `udevadm settle`, then retry `lsblk
+  -lnpo PATH,PARTN` until the partition block device exists (`wait_part`). Keep
+  the retry loop for the BIOS partition too.
+- **`systemd-networkd-wait-online.service` was `failed` on an installed system
+  (fixed in `7ee0d10`)** — removing `/etc/machine-id` made systemd's first boot
+  apply the preset policy and re-enable `systemd-networkd` and its wait-online
+  unit, which timed out with no NIC. `halcora-install` now removes old target
+  `/etc/machine-id` and `/var/lib/dbus/machine-id`, runs `systemd-machine-id-setup`
+  in the target, asserts a 32-hex ID, and masks the three networkd units so the
+  preset cannot re-enable them. Proved on `831c504` (BIOS full, UEFI full, UEFI
+  lite): `0 loaded units listed.` Do not remove these steps.
 - **The installed desktop keeps the live layout/wallpaper, or the first-run
   dialog reappears** — `halcora-install` copies the live account's `~/.config`
   (including `halcora/first-run-done`, kdeglobals, plasma-org.kde.plasma-desktop
@@ -273,9 +283,10 @@ trust it.
 - **`halcora-install`** — our installer (ADR-17), started by `halcora-installer`
   through pkexec in a Konsole window. Erases the disk it is pointed at. It
   partitions, unpacks the squashfs, copies the kernel and the live `~/.config`,
-  builds the initramfs, installs GRUB, removes live leftovers and creates the
-  user. Proven once in QEMU/BIOS on the full `e4c51f7` ISO; UEFI and hardware
-  installs are untested.
+  builds the initramfs, installs GRUB (BIOS or UEFI `--removable`), removes
+  live leftovers, creates the user, generates a fresh machine ID and masks the
+  networkd units. Proven on `831c504`: full ISO on BIOS and UEFI/OVMF, lite ISO
+  on UEFI/OVMF; real hardware and a named UEFI NVRAM entry are untested.
 - **Calamares** — the installer this project used before ADR-17. Gone from
   `iso/`; only inert branding files remain in the `halcora-branding` package.
 - **Global Theme / KFE / Look-and-Feel** — one Plasma package containing panel

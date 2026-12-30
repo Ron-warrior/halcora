@@ -16,19 +16,22 @@ ships a Windows-style desktop layout by default, offers a macOS-style layout as
 an option, and aims to be unthreatening to people arriving from Windows.
 
 It is **early prealpha**. An ISO exists and can be downloaded, and CI builds
-all eleven Halcora packages into it. The full and lite 2026.12.30 ISOs built
-from `86c91e3` booted in QEMU/KVM on 2026-12-30 to live Plasma 6 Wayland
-desktops, showed Halcora's first-run dialog directly with no KDE Welcome Center
-over it, applied the Windows layout with the Halcora wallpaper, and showed
-branding, Kvantum and the HyperOS-light shell. The first install run, on the
-`86c91e3` full ISO, completed but left a disk that stopped at `grub>`; commit
-`e4c51f7` fixed the installer, and the rebuilt full ISO installed to a blank
-disk and rebooted to the installed Plasma desktop in QEMU/KVM on 2026-12-30,
-keeping the Windows layout, wallpaper, Kvantum and HyperOS-light colours. One
-installed unit still fails (`systemd-networkd-wait-online.service`). The macOS
-layout, UEFI, network, sound and real hardware are untested. Treat every claim
-in the docs, including flattering ones, as a hypothesis unless it points to a
-boot report, a screenshot or a CI run.
+all eleven Halcora packages into it. On 2026-12-30 the images built from
+`831c504` were installed and rebooted in QEMU/KVM: the full ISO on **BIOS** and
+on **UEFI/OVMF**, and the lite ISO on **UEFI/OVMF**. All three reached the
+installed Plasma 6 Wayland desktop with the Windows layout, Halcora wallpaper,
+Kvantum and HyperOS-light colours kept, no live leftovers, and
+`systemctl --failed` printing `0 loaded units listed.` (fresh machine ID and
+masked networkd units). UEFI boot uses the removable fallback
+`EFI/BOOT/BOOTX64.EFI`; `grub-install --removable` adds no named NVRAM entry.
+Installer history: `86c91e3` left a disk at `grub>`; `e4c51f7` fixed that but
+left `systemd-networkd-wait-online.service` failed; `7ee0d10` added the machine
+ID and networkd masks; the first UEFI attempt on `7ee0d10` hit an
+`lsblk`/udev partition race at `mkfs.fat`; `831c504` waits for the partitions.
+Real hardware, Secure Boot, network, sound, the macOS layout, lite on BIOS and
+named UEFI NVRAM boot are untested. Treat every claim in the docs, including
+flattering ones, as a hypothesis unless it points to a boot report, a
+screenshot or a CI run.
 
 ## The loop you are in
 
@@ -53,8 +56,8 @@ what was actually run and what it printed.
    earlier in the same session, and especially one another agent edited.
 3. **Keep `main` buildable.** Experimental or half-finished work goes on a branch.
    The human needs a buildable `main` at all times.
-4. **Respect the 2 GiB limit.** The booted and installed 2026.12.30 full ISO
-   from `e4c51f7` is 1,992,196,096 bytes (1.86 GiB), 155,287,552 bytes
+4. **Respect the 2 GiB limit.**    The booted and installed 2026.12.30 full ISO
+   from `831c504` is 1,992,196,096 bytes (1.86 GiB), 155,287,552 bytes
    (~148.1 MiB) under the cap; the lite ISO is 1,549,041,664 bytes. Check the
    full image's size in CI
    before adding packages to `iso/profile/packages-full.x86_64` or

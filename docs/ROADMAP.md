@@ -13,17 +13,16 @@ a Plasma live session on real hardware and in QEMU.
 **Exit criterion:** the ISO boots to a desktop on the 10700F / RTX 2060 machine
 from USB, on both the UEFI and BIOS paths, with working network and sound.
 
-**Progress:** on 2026-12-30 the full and lite 2026.12.30 images built from
-`86c91e3` booted in QEMU/KVM (BIOS syslinux, default entry) to the live Plasma 6
-Wayland desktop in about 100–105 seconds. SDDM autologin, the `live` account,
-the first-run question with no Welcome Center over it, and the Windows layout
-with the Halcora wallpaper were observed; see `docs/boot-proof/README.md`. The
-exit criterion is not met: real hardware, UEFI, network and sound are still
-untested.
+**Progress:** on 2026-12-30 the full and lite 2026.12.30 images were booted live
+in QEMU/KVM on **BIOS** (syslinux) and on **UEFI/OVMF** (systemd-boot menu with
+the NVIDIA entry) to the live Plasma 6 Wayland desktop in about 100–130 seconds.
+SDDM autologin, the `live` account, the first-run question with no Welcome
+Center over it, and the Windows layout with the Halcora wallpaper were
+observed; see `docs/boot-proof/README.md`. The exit criterion is not met: real
+hardware, network with a real link, sound and Secure Boot are still untested.
 
-**Remaining risks:** network behavior after disabling `systemd-networkd`,
-sound, and UEFI/OVMF boot. The live account and SDDM autologin worked in the
-first QEMU boot.
+**Remaining risks:** network behavior with a real link, sound, firmware that
+requires a named UEFI NVRAM boot entry, and real hardware.
 
 ## Phase 1 — The installer works
 
@@ -38,21 +37,26 @@ first, so it is phase 4 work).
 
 **Progress:** the first install run, on the full ISO from `86c91e3`, completed
 but produced an unbootable disk (the target `/boot` had no kernel or initramfs,
-so GRUB stopped at `grub>`). Commit `e4c51f7` fixed the installer. The full ISO
-rebuilt from `e4c51f7` then installed from the live desktop to a blank 20 GiB
-QEMU disk (BIOS/syslinux) and rebooted unaided through GRUB and SDDM to the
-installed Plasma desktop, keeping the Windows layout, Halcora wallpaper,
-Kvantum style and HyperOS-light colours; the live account, autologin, polkit
-rule and sysusers file were removed. One installed unit still fails
-(`systemd-networkd-wait-online.service`: systemd's first-boot preset re-enables
-networkd because `/etc/machine-id` is removed, and the test VM has no NIC). The
-exit criterion is met for BIOS/QEMU only; UEFI install, real hardware, the
-networkd failure and an install with an existing Windows disk are still open.
+so GRUB stopped at `grub>`). Commit `e4c51f7` fixed the installer; its full ISO
+installed to a blank 20 GiB QEMU disk on BIOS and rebooted to the installed
+desktop, but left `systemd-networkd-wait-online.service` failed. `7ee0d10`
+fixed that with a fresh machine ID and networkd masks in the target; its first
+UEFI attempt stopped at `mkfs.fat` because `lsblk` ran before udev exposed the
+new partitions. `831c504` added `udevadm settle` and a retry `lsblk` loop. On
+`831c504`, the full ISO installed and rebooted unaided on **BIOS** and
+**UEFI/OVMF**, and the lite ISO on **UEFI/OVMF**; all three kept the Windows
+layout, Halcora wallpaper, Kvantum style and HyperOS-light colours, removed
+the live account/autologin/polkit rule/sysusers file, and printed `systemctl
+--failed` → `0 loaded units listed.` with a fresh machine ID and masked
+networkd units. The exit criterion is met for QEMU on BIOS and UEFI/OVMF (full
+and lite, no NIC, no sound); real hardware, Secure Boot, a named UEFI NVRAM
+entry, lite on BIOS and an install with an existing Windows disk are still open.
 
 **Risks:** `unsquashfs` from `/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs`,
-the 512 MiB ESP and ext4 partitioning, `genfstab`, GRUB installation on UEFI,
-and the first-boot systemd preset are the parts that either work or produce an
-unbootable or degraded system.
+the 512 MiB ESP and ext4 partitioning, `genfstab`, GRUB installation on UEFI
+(`--removable` fallback only), and the first-boot systemd preset are the parts
+that either work or produce an unbootable or degraded system; the last two are
+the newest fixes and need real-hardware coverage.
 
 ## Phase 2 — The skin
 
@@ -69,10 +73,10 @@ The theme packages, and the layout switcher finally has something to switch to:
 
 All eleven packages exist and are installed in images built from the current
 tree, including `halcora-branding` (wallpapers, `os-release`, store listing and
-placeholder artwork). The full and lite 2026.12.30 images built from `86c91e3`
-booted in QEMU on 2026-12-30 and applied the Windows layout with the Halcora
-wallpaper, Kvantum widget style and HalcoraHyperOS light shell; see
-`docs/boot-proof/README.md`. The theme package pulls in `kvantum`, installs and
+placeholder artwork). The 2026.12.30 images built from `831c504` booted live and
+were installed in QEMU on 2026-12-30 (full on BIOS and UEFI, lite on UEFI) and
+kept the Windows layout with the Halcora wallpaper, Kvantum widget style and
+HalcoraHyperOS light shell; see `docs/boot-proof/README.md`. The theme package pulls in `kvantum`, installs and
 selects HalcoraHyperOS light and dark Kvantum themes, and carries a partial
 Plasma style recolour verified against the pinned Fluent-kde tree (79 of 120
 files, accent in 69). The macOS layout, the cursor theme and a full pixel-level
@@ -81,9 +85,9 @@ visual check are still untested.
 **Exit criterion:** `halcora-layout win` and `halcora-layout macos` both produce
 the intended desktop on a freshly installed system, with no manual steps, and
 the HyperOS skin is doing the work in both. The Windows layout has been applied
-in the live full and lite QEMU sessions and on the installed full system from
-`e4c51f7`; the macOS layout and a full pixel-level visual check have not been
-done.
+in the live QEMU sessions and on the installed systems from `831c504` (full
+BIOS and UEFI, lite UEFI); the macOS layout and a full pixel-level visual check
+have not been done.
 
 **Risks:** the HyperOS theme will look like recoloured Fluent long before it
 looks like HyperOS. Expected; do not stall the phase waiting for beauty.

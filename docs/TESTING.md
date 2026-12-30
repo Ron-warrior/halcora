@@ -1,20 +1,20 @@
 # Testing
 
 **For a human, or an agent with a QEMU/KVM VM.** Record what you actually see;
-do not guess. On 2026-12-30 the full and lite 2026.12.30 images built from
-`86c91e3` were booted in QEMU/KVM: both reached the live Plasma 6 Wayland
-desktop, showed Halcora's first-run dialog directly with no KDE Welcome Center
-over it, and applied the Windows layout with the Halcora wallpaper. The first
-install run, on the `86c91e3` full ISO, completed but left a disk that stopped
-at `grub>` (no kernel or initramfs in `/boot`). Commit `e4c51f7` fixed the
-installer; the rebuilt full ISO installed to a blank disk and rebooted to the
-installed Plasma desktop, keeping the Windows layout, wallpaper, Kvantum and
-HyperOS-light colours. One installed unit still fails
-(`systemd-networkd-wait-online.service`, see the install test). The report and
-raw captures are in `docs/boot-proof/`. The most useful tests now are: the
-installer and installed system on UEFI and real hardware, a fresh install from
-an ISO with the networkd fix, the macOS layout, network, sound, a lite boot
-from `e4c51f7`, and Discover.
+do not guess. On 2026-12-30 the 2026.12.30 images built from `831c504` were installed in
+QEMU/KVM and rebooted: the full ISO on **BIOS** and on **UEFI/OVMF**, the lite
+ISO on **UEFI/OVMF**. All three reached the installed Plasma 6 Wayland desktop
+with the Windows layout, Halcora wallpaper, Kvantum and HyperOS-light colours
+kept, no live leftovers, and `systemctl --failed` printing `0 loaded units
+listed.` Earlier history: live boots of `86c91e3` fixed Welcome Center,
+wallpaper and locale; `e4c51f7` fixed the `grub>` install bug but left
+`systemd-networkd-wait-online.service` failed; `7ee0d10` added the fresh machine
+ID and networkd masks; `831c504` added the partition wait that fixed the first
+UEFI attempt's `mkfs.fat` race. The report and raw captures are in
+`docs/boot-proof/`. The most useful tests now are: real hardware (UEFI and BIOS,
+Secure Boot off, full or lite), network with a real link, sound, the macOS
+layout, lite on BIOS, install-alongside, Discover, and a named UEFI NVRAM boot
+entry.
 
 The point of this document is to get *useful* information from each run rather
 than "it didn't work".
@@ -24,8 +24,9 @@ than "it didn't work".
 ## Before you start
 
 - A machine you can afford to **erase**. The installer is erase-disk only. It
-  has completed one QEMU install, with one failed systemd unit left over. Do
-  not use the machine holding your only copy of anything.
+  has completed three QEMU installs on `831c504` (full on BIOS, full on UEFI,
+  lite on UEFI), all with `systemctl --failed` clean. Do not use the machine
+  holding your only copy of anything.
 - A USB stick, 4 GB or more.
 - The ISO: https://github.com/Ron-warrior/halcora/releases/tag/prealpha
   (use the newest date; `halcora-full` for a desktop, `halcora-lite` for a
@@ -111,26 +112,35 @@ Only on a sacrificial disk.
    system and your live account's `~/.config`, writes `/etc/fstab`, creates
    your account, copies the kernel to `/boot/vmlinuz-linux`, builds the initramfs
    (`Initcpio image generation successful`), and installs GRUB. On the
-   `e4c51f7` full ISO it printed `Found linux image: /boot/vmlinuz-linux` and
-   `Found initrd image: /boot/initramfs-linux.img` before finishing.
+   `831c504` full (BIOS and UEFI) and lite (UEFI) ISOs it printed `Found linux
+   image: /boot/vmlinuz-linux` and `Found initrd image: /boot/initramfs-linux.img`
+   before finishing.
 5. It should end with `Halcora is installed on /dev/…` and tell you to remove
    the installation medium and restart. Booting the disk alone should show a
    GRUB menu entry `Halcora Linux`.
 6. Does the installed system boot to a login screen of its own (no autologin),
-   showing the name you gave, and log in with your password? On the `e4c51f7`
-   QEMU install this took about 14 s from password to desktop.
+   showing the name you gave, and log in with your password? On the `831c504`
+   QEMU installs, the desktop appeared about 15–20 s after the password.
 7. Does the installed desktop keep the layout, wallpaper, Kvantum style and
    HyperOS colours from the live session, with no first-run dialog? In the
-   `e4c51f7` install it did.
-8. Open Konsole and run `systemctl --failed`. On the `e4c51f7` QEMU install
-   (BIOS, no NIC) it showed `systemd-networkd-wait-online.service loaded failed
-   failed`; report whether you see it, and anything else that failed. Also
-   check `getent passwd live` (should print nothing) and `ls /home` (should show
-   only your account).
+   `831c504` installs (full BIOS, full UEFI, lite UEFI) it did.
+8. Open Konsole and run `systemctl --failed`. On the `831c504` installs (full
+   BIOS, full UEFI, lite UEFI, no NIC) it printed `0 loaded units listed.` If
+   any unit is listed, paste it and the matching `journalctl -b` lines. For a
+   quick check also run `systemctl is-enabled systemd-networkd.service
+   systemd-networkd-wait-online.service systemd-networkd.socket` (all three
+   should be `masked`), `cat /etc/machine-id` (32 hex characters), `getent
+   passwd live` (should print nothing) and `ls /home` (should show only your
+   account).
 9. If **not** bootable: is there a GRUB menu at all, or a black screen, or
    `grub>`? That distinction is the single most valuable thing in the report.
 10. On UEFI, note whether the installer completes and whether the installed
-    system boots; UEFI install is still untested.
+    system boots, and run `efibootmgr` to see whether a named "Halcora" entry
+    exists. On `831c504` under OVMF, the installer completed (`Installing for
+    x86_64-efi platform. Installation finished. No error reported.`) and the
+    disk booted alone through the GRUB menu entry `Halcora Linux`; `efibootmgr`
+    had no named Halcora entry and OVMF used the fallback
+    `\EFI\BOOT\BOOTX64.EFI`. Report what your firmware does.
 
 ## If it does not boot at all
 

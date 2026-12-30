@@ -9,11 +9,12 @@ is testing, screenshots and plain bug reports.
    machine you can spare. Follow [docs/TESTING.md](docs/TESTING.md) and open an
    issue with the filled-in report. You do not need to know Arch. "It stopped at
    this screen, here is the photo" is exactly what we need. QEMU/KVM boots of
-   the full and lite live images and one full install-and-reboot are recorded in
-   [docs/boot-proof/README.md](docs/boot-proof/README.md); the first install on
-   `86c91e3` left an unbootable disk and was fixed in `e4c51f7`. Real hardware,
-   UEFI, the macOS layout, network, sound, the lite image from `e4c51f7` and a
-   failed installed-system networkd unit are still open.
+   the full and lite live images and three clean install-and-reboots on
+   `831c504` (full on BIOS and UEFI/OVMF, lite on UEFI/OVMF, all with
+   `systemctl --failed` printing `0 loaded units listed.`) are recorded in
+   [docs/boot-proof/README.md](docs/boot-proof/README.md). Real hardware,
+   Secure Boot, network with a real link, sound, the macOS layout, lite on BIOS
+   and a named UEFI NVRAM boot entry are still open.
 2. **Try the theme on Arch + KDE Plasma 6.** Run
    `bash packages/install-existing-plasma.sh win` (or `macos`) on a Plasma 6
    desktop and post a screenshot or the error text.

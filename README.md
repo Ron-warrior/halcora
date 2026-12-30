@@ -14,24 +14,28 @@ Windows.
 · **[Report an issue](https://github.com/Ron-warrior/halcora/issues/new/choose)**
 · **[Contributing](CONTRIBUTING.md)**
 
-> **Status: prealpha. Both live desktops boot; the 2026.12.30 full image installs and reboots.**
-> On 2026-12-30 the full and lite ISOs built from `86c91e3` booted in QEMU/KVM
-> to a KDE Plasma 6 Wayland desktop. The same day the full ISO rebuilt from
-> `e4c51f7` was installed from its live desktop to a blank disk and rebooted
-> into the installed Plasma desktop with the Windows layout, the Halcora
-> wallpaper, Kvantum widgets and HyperOS-light colours kept. The first install
-> run, on the `86c91e3` image, completed but left a disk that stopped at `grub>`;
-> `e4c51f7` fixed the installer. One installed systemd unit still fails
-> (`systemd-networkd-wait-online.service`), and the macOS layout, UEFI, network,
-> sound and real hardware are untested. Real captures and the full report are in
+> **Status: prealpha. The 2026.12.30 images install and reboot on BIOS and UEFI/OVMF.**
+> On 2026-12-30 the full ISO built from `831c504` was installed to a blank disk
+> and rebooted on **BIOS** and on **UEFI/OVMF**, and the lite ISO was installed
+> and rebooted on **UEFI/OVMF**, in QEMU/KVM. All three installed systems
+> reached the installed Plasma 6 Wayland desktop with the Windows layout, the
+> Halcora wallpaper, Kvantum widgets and HyperOS-light colours kept, no live
+> leftovers, and **`systemctl --failed` → `0 loaded units listed.`** (the
+> `systemd-networkd-wait-online` failure from the earlier `e4c51f7` install is
+> fixed: the installer generates a fresh machine ID and masks the networkd
+> units in the target). UEFI boot uses the removable fallback
+> `EFI/BOOT/BOOTX64.EFI`; no named UEFI NVRAM entry is created. Real hardware,
+> Secure Boot, network with a real link, sound, the macOS layout and lite on
+> BIOS are untested. Real captures and the full report are in
 > [docs/boot-proof/](docs/boot-proof/README.md).
 
-![Installed Halcora desktop after the Windows layout was kept, 2026-12-30](docs/boot-proof/halcora-2026.12.30-install-14-installed-desktop.png)
+![Installed Halcora desktop after the Windows layout was kept, 2026-12-30](docs/boot-proof/halcora-2026.12.30-proof-uefi-16-installed-desktop.png)
 
-*Installed 2026.12.30 full image from `e4c51f7`, right after logging in to the
-installed system: the Windows-style taskbar and Halcora wallpaper chosen in the
-live session are already in place, with no first-run dialog. The live first-run,
-installer and installed-system captures are in `docs/boot-proof/`.*
+*Installed 2026.12.30 full image from `831c504` on UEFI/OVMF, right after
+logging in to the installed system: the Windows-style taskbar and Halcora
+wallpaper chosen in the live session are already in place, with no first-run
+dialog. The live first-run, installer and installed-system captures are in
+`docs/boot-proof/`.*
 
 ---
 
@@ -42,7 +46,8 @@ HyperOS-style surface:
 
 - **Windows layout by default** — taskbar, Start-style launcher, tray, window
   snapping, double-click, window buttons on the right. It applied in the
-  2026-12-30 QEMU boots of both tiers.
+  2026-12-30 QEMU live boots and in the installed systems from `831c504` (full
+  on BIOS and UEFI, lite on UEFI).
 - **macOS layout one command away** — menu bar, dock, window buttons on the
   left, applied with `halcora-layout macos`. Built, not yet applied on a
   desktop.
@@ -50,15 +55,17 @@ HyperOS-style surface:
   window decoration, a Kvantum theme with the light and dark configs recoloured,
   a partial Plasma style recolour, icons, cursors, and one accent blue. The
   HyperOS-light shell and Kvantum style were seen on the Windows layout in the
-  2026-12-30 QEMU boots.
+  2026-12-30 QEMU live and installed boots.
 - **One question at first login** — Windows or macOS? That is the whole wizard.
-  It showed directly on first login in the 2026-12-30 boots of both tiers.
+  It showed directly on first login in the 2026-12-30 QEMU boots of both tiers
+  and on the installed `831c504` systems.
 - **A read-only Windows file importer** — `halcora-migrate` copies Documents,
   Desktop, Downloads, Pictures, Music and Videos from a Windows profile and
   never writes to the Windows disk. Command line only; never run yet.
 - **Halcora identity** — `/etc/os-release`, two vector wallpapers and a Discover
   featured listing, installed by `halcora-branding`. `/etc/os-release` and the
-  Halcora wallpaper were verified in the 2026-12-30 boots.
+  Halcora wallpaper were verified in the 2026-12-30 QEMU live and installed
+  boots.
 
 It is not a new kernel, compositor or package manager. It packages what Plasma
 already does well instead of rebuilding it.
@@ -80,12 +87,13 @@ carries two images, `Halcora.exe` for Windows, and `SHA256SUMS`:
 | `halcora-lite-2026.12.30-x86_64.iso` | A budget laptop: 4 GB RAM, 2 cores, integrated graphics | 1.44 GiB (1.55 GB) |
 
 The `prealpha` tag is a moving pre-release: each build replaces the images
-under the same tag. The current 2026.12.30 pair was built from `e4c51f7`: the
-full image booted, installed to a blank disk and rebooted in QEMU/KVM on
-2026-12-30, and the lite image from `e4c51f7` has not been booted yet (the
-lite boot was from `86c91e3`). `docs/boot-proof/` names the exact asset names,
+under the same tag. The current 2026.12.30 pair was built from `831c504`: the
+full image was installed to a blank disk and rebooted on **BIOS** and on
+**UEFI/OVMF** in QEMU/KVM on 2026-12-30, and the lite image was installed and
+rebooted on **UEFI/OVMF**. `docs/boot-proof/` names the exact asset names,
 sizes and SHA-256 hashes. Check the release body for the commit it was built
-from and use the newest date.
+from and use the newest date; the release body was written at build time and
+still says UEFI is untested, which the boot-proof report supersedes.
 
 The full image carries Plasma, KDE applications (Dolphin, Kate, Ark, Gwenview,
 Okular, KCalc, Konsole), Discover with Flatpak, Firefox, printing and Bluetooth.
@@ -98,8 +106,9 @@ to a USB stick (Rufus in **DD mode**).
 
 **Never install this on a machine you care about.** The installer erases the
 whole disk you name, after you type its name to confirm. It is erase-disk only,
-with no install-alongside path. One QEMU install is recorded in
-`docs/boot-proof/`; there is no hardware install yet.
+with no install-alongside path. Three QEMU installs (full on BIOS, full on
+UEFI/OVMF, lite on UEFI/OVMF) are recorded in `docs/boot-proof/`; there is no
+hardware install yet.
 
 ### Run it on Windows
 
@@ -133,10 +142,10 @@ Then pick your old Global Theme again. `kvantum` can be removed too if nothing
 else uses it.
 
 **Honest limit:** CI builds these packages from this repository on every ISO
-build, and the 2026-12-30 QEMU live boots of both tiers and the installed full
-system confirmed the Windows layout, the Halcora wallpaper,
-`widgetStyle=kvantum` and the HalcoraHyperOS colour scheme and Plasma style on
-that layout. The packages have not been tried on a
+build, and the 2026-12-30 QEMU live boots and the installed systems from
+`831c504` (full on BIOS and UEFI, lite on UEFI) confirmed the Windows layout,
+the Halcora wallpaper, `widgetStyle=kvantum` and the HalcoraHyperOS colour
+scheme and Plasma style on that layout. The packages have not been tried on a
 real Plasma desktop, the macOS layout is unseen, and the Plasma style recolour
 is still partial. Also, `install-existing-plasma.sh` does not install
 `halcora-branding`, so `/usr/share/wallpapers/Halcora/...` is absent there and
@@ -146,51 +155,70 @@ contribution.
 
 ## What works today, and what is coming
 
-**Observed on 2026-12-30 (QEMU/KVM, BIOS/syslinux):**
+**Observed on 2026-12-30 (QEMU/KVM, BIOS/syslinux and UEFI/OVMF):**
 
-- **Live (`86c91e3`, full and lite):** the SeaBIOS syslinux menu appeared and
-  auto-booted the default entry. The live KDE Plasma 6 Wayland desktop appeared
-  in about 100 s (full) and 105 s (lite); SDDM autologged in the `live`
-  account. On first login Halcora's first-run dialog asked **Windows or macOS?**
-  directly, with **no KDE Welcome Center** over it. Choosing Windows and saying
-  No to the MiSans dialog applied the Windows-style taskbar, the Halcora
-  wallpaper (`halcora-light.svg`) and the HyperOS-light shell, on both tiers.
-  `/etc/os-release` reported `NAME="Halcora"`, `ID=halcora`,
-  `IMAGE_ID=halcora-full` and `IMAGE_VERSION=2026.12.30`; `kreadconfig6`
-  reported `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight` and Plasma
-  theme `HalcoraHyperOS`; the locale was `C.UTF-8` with no Qt locale warning.
-- **Install and installed boot (`e4c51f7`, full):** with a blank 20 GiB virtio
-  disk attached, **Install Halcora** on the live desktop asked for a disk
-  (`vda`, typed twice), a name (`Halcora Tester`), a username (`tester`) and a
-  password (twice). It partitioned and formatted the disk, unpacked the live
-  system, built the initramfs, installed GRUB for BIOS and printed
-  `Halcora is installed on /dev/vda.` The disk then booted alone through GRUB
-  (`Booting 'Halcora Linux'`) and SDDM to the installed Plasma 6 Wayland
-  desktop. The installed desktop kept the Windows layout, Halcora wallpaper,
-  `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight`, Plasma style
-  `HalcoraHyperOS` and the `first-run-done` marker from the live session, with
-  no first-run dialog. `/boot` holds `vmlinuz-linux` and `initramfs-linux.img`;
-  root's shell is `/usr/bin/bash`; `tester` is in wheel, video, audio, storage
-  and network; `sudo` works; the `live` account, live sysusers file, polkit rule
-  and SDDM autologin are gone; `pacman-init.service` is absent; `iwd.service`
-  is disabled; SDDM is enabled; the locale is `C.UTF-8`.
-- **Still broken on the installed system:**
-  `systemd-networkd-wait-online.service` is `loaded failed failed` with
-  `Timeout occurred while waiting for network connectivity.` and
-  `Failed to start Wait for Network to be Online.` Systemd's first-boot preset
-  re-enables networkd because the installer removes `/etc/machine-id`, and the
-  test VM has no NIC. The desktop is not affected; the fix needs a new ISO.
-- **First install run (`86c91e3`, full) failed at boot:** the installer printed
-  `Halcora is installed on /dev/vda.` but `/boot` on the target held only
-  `grub/`, no kernel or initramfs, and `grub.cfg` had no Linux entry; the disk
-  stopped at `grub>`. Fixed by `e4c51f7`. The earlier pre-branding boot
-  (`3657967`) and intermediate boot (`f3e282a`) reports also remain in
-  `docs/boot-proof/` as history.
+- **Live (`86c91e3` on BIOS; `831c504` on BIOS, UEFI/OVMF and lite UEFI):** the
+  SeaBIOS syslinux menu and the OVMF systemd-boot menu (default entry plus the
+  **(NVIDIA)** entry, 15 s countdown) appeared and auto-booted the default
+  entry. The live KDE Plasma 6 Wayland desktop appeared in about 100–130 s
+  (full) and 105–125 s (lite); SDDM autologged in the `live` account. On first
+  login Halcora's first-run dialog asked **Windows or macOS?** directly, with
+  **no KDE Welcome Center** over it, on BIOS and UEFI and on both tiers.
+  Choosing Windows and saying No to the MiSans dialog applied the
+  Windows-style taskbar, the Halcora wallpaper (`halcora-light.svg`) and the
+  HyperOS-light shell. `/etc/os-release` reported `NAME="Halcora"`,
+  `ID=halcora`, `IMAGE_ID=halcora-full` (or `halcora-lite`), `IMAGE_VERSION=2026.12.30`;
+  `kreadconfig6` reported `widgetStyle=kvantum`, `ColorScheme=HalcoraHyperOSLight`
+  and Plasma theme `HalcoraHyperOS`; the locale was `C.UTF-8` with no Qt locale
+  warning.
+- **Install and installed boot (`831c504`, full on BIOS and UEFI/OVMF, lite on
+  UEFI/OVMF):** with a blank 20 GiB virtio disk attached, **Install Halcora**
+  on the live desktop asked for a disk (`vda`, typed twice), a name (`Halcora
+  Tester`), a username (`tester`) and a password (twice). It partitioned the
+  disk (BIOS: one bootable partition; UEFI: GPT with a 512 MiB EFI System
+  partition and an ext4 root), formatted, unpacked the live system, built the
+  initramfs, installed GRUB (`Installing for i386-pc platform.` on BIOS;
+  `Installing for x86_64-efi platform. Installation finished. No error
+  reported.` on UEFI) and printed `Halcora is installed on /dev/vda.` Each disk
+  then booted alone with no ISO attached: GRUB (`Booting 'Halcora Linux'`, or
+  the GRUB menu entry `Halcora Linux` on UEFI) and SDDM (`Halcora Tester`) to
+  the installed Plasma 6 Wayland desktop. On all three, **`systemctl --failed`
+  printed `0 loaded units listed.`** (`failed count: 0`, `preset lines: 0`, a
+  fresh 32-hex `/etc/machine-id`, and `masked` for all three networkd units;
+  `journalctl -b -p err` showed only the KVM host line `virt/tdx: TDX not
+  supported by the host platform`). The installed desktop kept the Windows
+  layout, Halcora wallpaper, `widgetStyle=kvantum`,
+  `ColorScheme=HalcoraHyperOSLight`, Plasma theme `HalcoraHyperOS` and the
+  `first-run-done` marker from the live session, with no first-run dialog.
+  `/boot` holds `vmlinuz-linux` and `initramfs-linux.img`; `/boot/efi` on UEFI
+  holds `EFI/BOOT/BOOTX64.EFI`; root's shell is `/usr/bin/bash`; `tester` is in
+  `network video storage audio wheel`; `sudo` works; the `live` account, live
+  sysusers file, polkit rule and SDDM autologin are gone;
+  `/etc/sddm.conf.d/10-halcora.conf` sets only `NumLock=on` and `Theme
+  Current=breeze`. On UEFI, `efibootmgr` shows no named "Halcora" entry:
+  `grub-install --removable` uses the fallback path OVMF boots.
+- **History (2026-12-30, earlier builds):** live boots on `3657967` (first-run
+  dialog, MiSans, Windows layout, no branding/Kvantum yet, Welcome Center
+  covered the dialog), `f3e282a` (branding/Kvantum present, stock KDE flower
+  wallpaper, locale warnings) and `86c91e3` (Welcome Center, wallpaper and
+  locale fixed on full and lite). The first install run on `86c91e3` printed
+  `Halcora is installed on /dev/vda.` but its disk stopped at `grub>` (no
+  kernel or initramfs in target `/boot`); `e4c51f7` fixed that, and its full
+  ISO installed on BIOS and rebooted, but left
+  `systemd-networkd-wait-online.service` failed because removing
+  `/etc/machine-id` made systemd re-apply the preset policy and re-enable
+  networkd. Commit `7ee0d10` added `systemd-machine-id-setup` and the networkd
+  masks; its first UEFI attempt failed at `mkfs.fat: unable to open : No such
+  file or directory` because `lsblk` ran before udev showed the new partitions.
+  Commit `831c504` added `udevadm settle` and a partition retry loop, after
+  which all three installs above passed. Full report and captures:
+  `docs/boot-proof/` (the failed UEFI capture is
+  `halcora-2026.12.30-proof-uefi-fail-mkfs.png`).
 
 **Built and checked in CI:**
 
 - CI builds all eleven Halcora packages and both live images (`full` and
-  `lite`). The image built from `e4c51f7` installs all eleven, including
+  `lite`). The images built from `831c504` install all eleven, including
   `halcora-branding` (`/etc/os-release`, wallpapers and the Discover listing)
   and `kvantum` in both tiers.
 - Both layouts rewrite only the desktop-theme `name=` key under
@@ -221,10 +249,12 @@ contribution.
 
 **Never yet done (not "probably fine"):**
 
-- Fixing the failed `systemd-networkd-wait-online.service` unit on the
-  installed system, and installing a second time from an ISO that includes the
-  fix.
-- Installing or booting on UEFI, or testing network, sound and real hardware.
+- Installing or booting on real hardware, with Secure Boot on or off, or with
+  network and sound. The QEMU runs used `-nic none` and no sound device.
+- A named UEFI NVRAM boot entry: `grub-install --removable` writes only
+  `/boot/efi/EFI/BOOT/BOOTX64.EFI`, which OVMF boots; firmware that requires a
+  named entry is untested.
+- Installing the lite image on BIOS/syslinux (lite was tested on UEFI only).
 - Applying the macOS layout on a desktop.
 - Loading the Discover featured listing in Discover, and auditing the Halcora
   wallpaper package metadata in the wallpaper picker.
@@ -240,10 +270,13 @@ boots in `docs/boot-proof/` show all three fixed. **Fixed after the first
 install run:** `e4c51f7` makes the installer copy the kernel to
 `/boot/vmlinuz-linux`, build a real initramfs, fail if `grub.cfg` has no Linux
 entry, and copy the live account's `~/.config` so the layout, theme and
-first-run marker carry over. Still open: the failed networkd wait-online unit,
-the macOS layout, and the partial Plasma style recolour.
+first-run marker carry over. **Fixed after the `e4c51f7` install:** `7ee0d10`
+adds a fresh machine ID and masks the networkd units in the target; `831c504`
+waits for the new partitions after `sfdisk`. Three installs on `831c504` (full
+BIOS, full UEFI, lite UEFI) now show `0 loaded units listed.` Still open: the
+macOS layout, the partial Plasma style recolour, and the untested paths above.
 
-**In the image now (built from `e4c51f7`):** Arch Linux and KDE Plasma 6 on
+**In the image now (built from `831c504`):** Arch Linux and KDE Plasma 6 on
 Wayland, SDDM autologin to a `live` account, NetworkManager, the applications
 listed above, `kvantum` in both tiers, and all eleven Halcora packages: the
 HyperOS colour schemes, window decoration, Kvantum theme, partial Plasma style
@@ -259,9 +292,10 @@ Halcora's dialog.
 **Not in the image yet:** proprietary NVIDIA driver, install-alongside
 partitioning, printing and Bluetooth in the lite tier, and any translation.
 
-**Coming next:** fix the first-boot networkd preset failure, test UEFI, the
-macOS layout and real hardware, finish the Plasma style recolour, load the
-Discover listing, and add NVIDIA driver installation. See
+**Coming next:** test real hardware (UEFI and BIOS, Secure Boot off), network with
+a real link, sound and the macOS layout; add a named UEFI NVRAM boot entry
+with the removable fallback kept; finish the Plasma style recolour; load the
+Discover listing; and add NVIDIA driver installation. See
 [docs/ROADMAP.md](docs/ROADMAP.md) and
 [docs/TASKS.md](docs/TASKS.md).
 
@@ -280,8 +314,9 @@ Discover listing, and add NVIDIA driver installation. See
 
 - **Booted the ISO?** Use the **Boot or install report** issue template and
   follow [docs/TESTING.md](docs/TESTING.md). A failed boot is as useful as a
-  successful one. Reports for UEFI, the macOS layout, network, sound and real
-  hardware (full or lite) are the most useful right now.
+  successful one. Reports for real hardware (UEFI or BIOS, Secure Boot off,
+  full or lite), network with a real link, sound, the macOS layout and lite on
+  BIOS are the most useful right now.
 - **Tried the packages on Plasma?** Use the **Theme or layout report** template
   and paste the command and the full output.
 - **Found a bug or have an idea?** [Open an issue](https://github.com/Ron-warrior/halcora/issues/new/choose).

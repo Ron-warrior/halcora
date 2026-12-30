@@ -1,12 +1,12 @@
 # Building it
 
 The shortest path from this repository to a desktop you can look at. Every step
-below runs on a machine; CI runs the package and image builds. The full and lite
-images built from `86c91e3` reached the live Plasma desktop in QEMU/KVM, and the
-full image rebuilt from `e4c51f7` installed to a blank disk and rebooted into
-the installed desktop (`docs/boot-proof/README.md`). One installed unit
-(`systemd-networkd-wait-online.service`) still fails; hardware install/boot,
-UEFI install, the macOS layout, network and sound are untested.
+below runs on a machine; CI runs the package and image builds. The images built
+from `831c504` were installed to blank disks and rebooted in QEMU/KVM: the full
+ISO on BIOS and UEFI/OVMF, the lite ISO on UEFI/OVMF (`docs/boot-proof/README.md`).
+All three installed systems print `systemctl --failed` → `0 loaded units
+listed.` Hardware install/boot, Secure Boot, the macOS layout, lite on BIOS,
+network and sound are untested.
 
 Read `docs/STATE.md` first if you want to know what is verified. This page is
 purely mechanical.
@@ -23,7 +23,7 @@ checkouts.
 
 It runs `makepkg` per directory and then `repo-add`, leaving a pacman repository
 in `packages/repo`. CI runs this same script (with `NODEPS=1`) as part of every
-ISO build; all eleven packages built in the 2026-12-30 ISO run on `e4c51f7`. A
+ISO build; all eleven packages built in the 2026-12-30 ISO run on `831c504`. A
 local run is the first step towards trying them on your own Plasma desktop.
 
 If one fails, its message names a file and a line; fix that one and run it
@@ -47,7 +47,7 @@ That adds a `[halcora]` stanza to the profile's `pacman.conf` and all eleven
 Halcora packages, including `halcora-branding`, to its package list. CI always
 sets `HALCORA_REPO`; without it the image builds with stock Plasma and no
 Halcora packages at all. The output is `out/halcora-*.iso`. GitHub caps a
-release asset at 2 GiB. The booted and installed `e4c51f7` full image is 1.86 GiB
+release asset at 2 GiB. The booted and installed `831c504` full image is 1.86 GiB
 (1,992,196,096 bytes), about 148 MiB of headroom; the lite image is 1,444 MiB.
 Check the full ISO's size before adding packages.
 
@@ -56,11 +56,11 @@ Check the full ISO's size before adding packages.
 `docs/TESTING.md` is the protocol, including what to do when it does not boot and
 the four ways that can look. `docs/boot-proof/README.md` has a complete headless
 QEMU/KVM recipe and the latest install and boot report (2026-12-30: full ISO
-from `e4c51f7` installed to a blank 20 GiB disk and rebooted via BIOS syslinux to
-the installed desktop with the Windows layout, wallpaper, Kvantum and
-HyperOS-light colours kept; one failed unit,
-`systemd-networkd-wait-online.service`). The earlier live boots of both tiers
-from `86c91e3` are in the same report.
+from `831c504` installed to a blank 20 GiB disk and rebooted on BIOS and
+UEFI/OVMF, lite ISO installed and rebooted on UEFI/OVMF; each installed desktop
+kept the Windows layout, wallpaper, Kvantum and HyperOS-light colours, and each
+printed `systemctl --failed` → `0 loaded units listed.`). Earlier live boots and
+the failed UEFI capture are in the same report.
 
 Boot the USB stick. On UEFI there are two entries: the default one, and one
 marked **(NVIDIA)** which blacklists nouveau. Neither loads a proprietary driver
@@ -69,9 +69,8 @@ yet, so the default is the one to use.
 At the first live login a dialog asks one question: Windows layout or macOS
 layout. That is the whole of the design showing up at once. In the 2026-12-30
 full and lite boots from `86c91e3`, KDE's Welcome Center did not open over that
-dialog. On the installed system from `e4c51f7`, the live account's config was
-copied, so the first-run dialog did not appear again and the chosen layout was
-kept.
+dialog. On the installed systems from `831c504`, the live account's config was copied,
+so the first-run dialog did not appear again and the chosen layout was kept.
 
 ## 4. Send back the report
 
