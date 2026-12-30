@@ -198,23 +198,25 @@ jobs:
           theme=__aurorae__svg__Upstream
           name=KwinDecoy
           EOF
+          # Use sha256sum, not cmp: diffutils is not installed in the Arch
+          # container, and a missing cmp would look like a failed comparison.
           bash "$helper" "$tmp/fixture" HalcoraHyperOS
-          if ! cmp -s "$tmp/fixture" "$tmp/expected"; then
-            expected=$(tr '\n' '|' <"$tmp/expected")
-            actual=$(tr '\n' '|' <"$tmp/fixture")
-            printf '::error::the rewrite changed more or less than the [plasmarc][Theme] name= line; expected=%s actual=%s awk=%s\n' \
-              "$expected" "$actual" "$(awk --version 2>&1 | head -n1)"
+          expected=$(sha256sum <"$tmp/expected")
+          actual=$(sha256sum <"$tmp/fixture")
+          if [ "$actual" != "$expected" ]; then
+            printf '::error::the rewrite changed more or less than the [plasmarc][Theme] name= line (expected %s, actual %s)\n' \
+              "${expected%% *}" "${actual%% *}"
             exit 1
           fi
 
           check_rejected() {
             local label=$1 input=$2
-            cp "$tmp/$input" "$tmp/before"
+            before=$(sha256sum <"$tmp/$input")
             if bash "$helper" "$tmp/$input" HalcoraHyperOS >/dev/null 2>&1; then
               printf '::error::rewrite accepted %s\n' "$label"
               exit 1
             fi
-            if ! cmp -s "$tmp/before" "$tmp/$input"; then
+            if [ "$(sha256sum <"$tmp/$input")" != "$before" ]; then
               printf '::error::rewrite modified the file on rejected %s\n' "$label"
               exit 1
             fi
