@@ -6,8 +6,11 @@
 # commit-pinned git source instead of a checksummed tarball, and a Global Theme
 # renamed to Halcora's own id. Both are explained there and in that file.
 #
-# Built in CI by the ISO workflow (2026-12-27); never booted or tried on a desktop.
-# The 2026.12.30 boot test used the Windows layout only.
+# The layout itself is ours: packages/halcora-lookandfeel-macos/
+# halcora-macos-layout.js replaces WhiteSur's Plasma 5-era imperative script
+# with the serialized Plasma 6 layout, and layoutdefaults carries the titlebar
+# button order that Plasma 6.8's plasma-apply-lookandfeel reads. Without that
+# file the traffic-light buttons never move to the left.
 
 pkgname=halcora-lookandfeel-macos
 pkgver=20260807.cf4df59
@@ -59,14 +62,22 @@ package() {
     "$out/wallpapers" \
     "$out/Kvantum"
 
-  cp -a "$share/aurorae/themes/$_upstream_theme"      "$out/aurorae/themes/"
+  # The WhiteSur-dark decoration and its HiDPI scales. Aurorae requires the rc
+  # file to be named after the directory (WhiteSur-darkrc); upstream's
+  # installer creates it, and a build without it silently falls back to Breeze.
+  cp -a "$share/aurorae/themes/"WhiteSur-dark* "$out/aurorae/themes/"
+  if [ ! -f "$out/aurorae/themes/WhiteSur-dark/WhiteSur-darkrc" ]; then
+    printf 'ERROR: the WhiteSur-dark Aurorae theme has no WhiteSur-darkrc\n' >&2
+    printf 'Upstream likely renamed the rc file. Fix the package, not KWin.\n' >&2
+    return 1
+  fi
   cp -a "$share/plasma/desktoptheme/$_upstream_theme" "$out/plasma/desktoptheme/"
   cp -a "$share/wallpapers/WhiteSur"*                 "$out/wallpapers/"
   cp -a "$srcdir/stage/.config/Kvantum/WhiteSur"      "$out/Kvantum/"
 
-  # The Global Theme, under our id. Its contents/defaults is where the buttons
-  # land on the left (ButtonsOnLeft=XAI) — the one behaviour that genuinely
-  # differs from the Windows layout rather than merely looking different.
+  # The Global Theme, under our id. Its contents/layouts directory is what
+  # plasma-apply-lookandfeel --resetLayout reads, and contents/layoutdefaults
+  # is where Plasma 6.8 reads ButtonsOnLeft/ButtonsOnRight from.
   local lf="$out/plasma/look-and-feel/$_id"
   cp -a "$share/plasma/look-and-feel/com.github.vinceliuice.$_upstream_theme" "$lf"
 
@@ -78,6 +89,36 @@ package() {
     -e "s|^X-KDE-PluginInfo-Name=.*|X-KDE-PluginInfo-Name=$_id|" \
     -e "s|^Name=.*|Name=$_display_name|" \
     "$lf/metadata.desktop"
+
+  if ! grep -q "\"Id\": \"$_id\"" "$lf/metadata.json" \
+     || ! grep -qx "X-KDE-PluginInfo-Name=$_id" "$lf/metadata.desktop"; then
+    printf 'ERROR: the Global Theme metadata does not carry %s\n' "$_id" >&2
+    return 1
+  fi
+
+  # Our own Plasma 6 serialized layout. WhiteSur's script uses the Plasma 5
+  # imperative panel API, which is not the code path the working Windows layout
+  # uses; this file builds the same declarative layout object Fluent-kde does:
+  # a top bar with the application launcher, Global Menu and tray, and a
+  # centred bottom dock with an icons-only task manager.
+  local layout="$lf/contents/layouts/org.kde.plasma.desktop-layout.js"
+  install -m644 "$startdir/halcora-macos-layout.js" "$layout"
+
+  # Plasma 6.8's plasma-apply-lookandfeel applies titlebar button positions only
+  # from contents/layoutdefaults (KLookAndFeelManager::packageContents sets
+  # TitlebarLayout from it). WhiteSur sets ButtonsOnLeft in contents/defaults,
+  # which that version never reads, so the traffic lights stayed on the right.
+  # XIA is close, minimise, maximise from the left edge (the same order as
+  # WhiteSur's own WhiteSur-darkrc). The matching lines in contents/defaults
+  # are normalised below for Plasma versions and tools that read them there.
+  install -Dm644 "$startdir/layoutdefaults" "$lf/contents/layoutdefaults"
+  if ! grep -qx '\[kwinrc\]\[org.kde.kdecoration2\]' "$lf/contents/layoutdefaults" \
+     || ! grep -qx 'ButtonsOnLeft=XIA' "$lf/contents/layoutdefaults" \
+     || ! grep -qx 'ButtonsOnRight=' "$lf/contents/layoutdefaults"; then
+    printf 'ERROR: %s does not put the traffic lights on the left\n' \
+      "$lf/contents/layoutdefaults" >&2
+    return 1
+  fi
 
   # Same removals as the win package, for the same reasons: the palette belongs
   # to halcora-theme-hyperos, and the cursor theme named here is not shipped.
@@ -98,6 +139,13 @@ package() {
   sed -i 's/^widgetStyle=kvantum-dark$/widgetStyle=kvantum/' \
     "$lf/contents/defaults"
 
+  # Normalise upstream's titlebar order (XAI, which puts maximise in the middle)
+  # to the macOS order, close-minimise-maximise, in the file Plasma <= 6.7 reads.
+  sed -i \
+    -e 's/^ButtonsOnLeft=.*/ButtonsOnLeft=XIA/' \
+    -e 's/^ButtonsOnRight=.*/ButtonsOnRight=/' \
+    "$lf/contents/defaults"
+
   # Assertions, because every rewrite above is silent when it matches nothing
   # and an unchanged layout still builds. That failure mode looks like "the
   # theme did not apply" and costs a session to find.
@@ -115,6 +163,42 @@ package() {
   if ! grep -q '^widgetStyle=kvantum$' "$defaults" \
      || grep -q '^widgetStyle=kvantum-dark$' "$defaults"; then
     printf 'ERROR: %s does not select the light Kvantum widget style\n' "$defaults" >&2
+    return 1
+  fi
+  if ! grep -qx 'theme=__aurorae__svg__WhiteSur-dark' "$defaults" \
+     || ! grep -qx 'library=org.kde.kwin.aurorae' "$defaults"; then
+    printf 'ERROR: %s does not select the WhiteSur-dark Aurorae decoration\n' "$defaults" >&2
+    return 1
+  fi
+  if ! grep -qx 'ButtonsOnLeft=XIA' "$defaults" \
+     || ! grep -qx 'ButtonsOnRight=' "$defaults"; then
+    printf 'ERROR: %s does not put the traffic lights on the left\n' "$defaults" >&2
+    return 1
+  fi
+
+  # The layout must name the dock, the top bar, the Global Menu and the real
+  # installed wallpaper; a misspelt applet id leaves an empty panel that looks
+  # like the layout never applied.
+  local needle
+  for needle in \
+    'plasma.loadSerializedLayout(layout);' \
+    '"plugin": "org.kde.plasma.kickoff"' \
+    '"plugin": "org.kde.plasma.appmenu"' \
+    '"plugin": "org.kde.plasma.systemtray"' \
+    '"plugin": "org.kde.plasma.digitalclock"' \
+    '"plugin": "org.kde.plasma.icontasks"' \
+    '"location": "top"' \
+    '"location": "bottom"' \
+    '"lengthMode": "fit"' \
+    '"alignment": "center"' \
+    'file:///usr/share/wallpapers/Halcora/contents/images/halcora-light.svg'; do
+    if ! grep -Fq "$needle" "$layout"; then
+      printf 'ERROR: %s does not contain %s\n' "$layout" "$needle" >&2
+      return 1
+    fi
+  done
+  if grep -Fq 'new Panel' "$layout"; then
+    printf 'ERROR: %s still uses the Plasma 5 imperative panel API\n' "$layout" >&2
     return 1
   fi
 

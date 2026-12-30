@@ -6,7 +6,7 @@
 # orchestrate rather than implement.
 #
 #   halcora-layout win     Windows-style layout (the default)
-#   halcora-layout macos   macOS-style layout
+#   halcora-layout macos   macOS-style layout (dock + top bar, buttons on left)
 #   halcora-layout --list  list installed Global Themes
 set -eu
 
@@ -61,11 +61,34 @@ fi
 # alone — correct for browsing themes, wrong for switching layouts.
 "$apply" --apply "$id" --resetLayout
 
-# Select Halcora's wallpaper explicitly. The Windows layout's JS also names it
-# (rewritten by halcora-lookandfeel-win), but WhiteSur's layout JS does not set
-# a wallpaper at all, and this keeps both layouts on the same Halcora image.
-# The file ships in halcora-branding; if it is absent on an existing Plasma
-# install, leave the current wallpaper alone rather than failing the switch.
+# Titlebar buttons. Plasma 6.8's plasma-apply-lookandfeel applies ButtonsOnLeft
+# and ButtonsOnRight only from a Global Theme's contents/layoutdefaults; the
+# macOS package ships one and the Windows package predates it. Write the order
+# for the chosen layout explicitly so switching works in both directions:
+# traffic lights on the left (close, minimise, maximise) for macOS, on the
+# right (minimise, maximise, close) for Windows.
+case "$id" in
+    "$macos_id") left_buttons=XIA; right_buttons= ;;
+    "$win_id")   left_buttons=;    right_buttons=IAX ;;
+esac
+kwrite=kwriteconfig6
+if ! command -v "$kwrite" >/dev/null 2>&1; then
+    kwrite=kwriteconfig
+fi
+if command -v "$kwrite" >/dev/null 2>&1; then
+    "$kwrite" --file kwinrc --group org.kde.kdecoration2 \
+        --key ButtonsOnLeft "$left_buttons" >/dev/null 2>&1 || true
+    "$kwrite" --file kwinrc --group org.kde.kdecoration2 \
+        --key ButtonsOnRight "$right_buttons" >/dev/null 2>&1 || true
+else
+    printf 'warning: no kwriteconfig6/kwriteconfig; set the window buttons by hand\n' >&2
+fi
+
+# Select Halcora's wallpaper explicitly. Both serialized layouts already name it;
+# WhiteSur's own script does not, and this keeps both layouts on the same
+# Halcora image. The file ships in halcora-branding; if it is absent on an
+# existing Plasma install, leave the current wallpaper alone rather than
+# failing the switch.
 wallpaper=/usr/share/wallpapers/Halcora/contents/images/halcora-light.svg
 if [ -f "$wallpaper" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
     plasma-apply-wallpaperimage "$wallpaper" >/dev/null 2>&1 || true
