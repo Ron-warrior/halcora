@@ -500,6 +500,45 @@ jobs:
           fi
           echo 'wallpaper rewrite proof passed'
 
+      # The taskbar clock in the Windows layout must be Plasma's own digital
+      # clock. Fluent-kde's layout named its Plasma 5 splitdigitalclock
+      # plasmoid, which Plasma 6.8 does not load, so the clock showed no text.
+      # Guard the rewrite and the macOS layout's Plasma 6 widgets so an
+      # upstream rename cannot empty the clock or the top bar again.
+      - name: Layouts use Plasma 6 clock, dock and menu widgets
+        run: |
+          status=0
+          win=packages/halcora-lookandfeel-win/PKGBUILD
+          for needle in \
+            'org.kde.plasma.digitalclock' \
+            'org.kde.plasma.showdesktop' \
+            'splitdigitalclock' \
+            'win7showdesktop'; do
+            if ! grep -Fq "$needle" "$win"; then
+              printf '::error file=%s::clock rewrite no longer mentions %s\n' "$win" "$needle"
+              status=1
+            fi
+          done
+          mac=packages/halcora-lookandfeel-macos/halcora-macos-layout.js
+          for needle in \
+            'plasma.loadSerializedLayout(layout);' \
+            '"plugin": "org.kde.plasma.digitalclock"' \
+            '"plugin": "org.kde.plasma.appmenu"' \
+            '"plugin": "org.kde.plasma.icontasks"' \
+            '"location": "top"' \
+            '"location": "bottom"'; do
+            if ! grep -Fq "$needle" "$mac"; then
+              printf '::error file=%s::macOS layout is missing %s\n' "$mac" "$needle"
+              status=1
+            fi
+          done
+          if ! grep -Fq 'ButtonsOnLeft=XIA' packages/halcora-lookandfeel-macos/layoutdefaults \
+             || ! grep -Fq 'ButtonsOnLeft' scripts/halcora-layout; then
+            echo '::error::the macOS layout does not set the titlebar buttons on the left'
+            status=1
+          fi
+          exit "$status"
+
       - name: Branding YAML parses
         run: |
           python - <<'PY'

@@ -192,17 +192,26 @@ jobs:
           body: |
             Built from ${{ github.sha }}.
 
-            An early prealpha image. The 2026.12.30 full image from e4c51f7
-            installed to a blank disk in QEMU/KVM (BIOS) and rebooted to the
-            installed KDE Plasma 6 Wayland desktop with the Windows layout,
-            Halcora wallpaper, Kvantum widgets and HyperOS-light colours kept.
-            This build generates a fresh /etc/machine-id in the target and masks
-            systemd-networkd so the first installed boot starts clean without
-            systemd-networkd-wait-online.service failing. Boot and install
-            reports, screenshots, asset sizes and SHA-256 hashes are in
-            docs/boot-proof; anything not recorded there has not been tested.
-            The macOS layout, network, sound, real hardware and Secure Boot are
-            untested.
+            An early prealpha image. The 2026.12.30 full image from 831c504
+            installed to a blank disk in QEMU/KVM (BIOS and UEFI/OVMF) and
+            rebooted to the installed KDE Plasma 6 Wayland desktop with the
+            Windows layout, Halcora wallpaper, Kvantum widgets and HyperOS-light
+            colours kept; the lite image installed on UEFI/OVMF; the full live
+            image booted on BIOS and UEFI/OVMF and the lite live image on BIOS.
+            Boot and install reports, screenshots, serial logs, asset sizes and
+            SHA-256 hashes are in docs/boot-proof; anything not recorded there
+            has not been tested. Network with a real link, sound, real hardware
+            and Secure Boot are untested.
+
+            This build includes the complete Plasma style recolour (all 120
+            Fluent .svgz files, no stock Breeze colour left), the Windows
+            taskbar clock fix (Plasma's own digital clock instead of Fluent's
+            Plasma 5 split clock), the repaired macOS layout (WhiteSur top bar
+            and bottom dock, Global Menu, traffic-light buttons on the left via
+            halcora-layout macos), a named "Halcora" UEFI NVRAM boot entry
+            plus the removable fallback from the installer, and the "Import
+            Files from Windows" launcher for halcora-migrate. See
+            docs/boot-proof/README.md for what was run on this build.
 
             **Two images, same shell.**
 
@@ -233,9 +242,10 @@ jobs:
             All eleven Halcora packages are built from the same commit during this
             workflow and installed into the image, including `halcora-branding`
             (`/etc/os-release`, wallpapers and the Discover listing). Both layouts
-            use the section-scoped `name=` rewrite. The Plasma style recolour is
-            partial and was checked against the pinned Fluent-kde tree, not a CI
-            build log.
+            use the section-scoped `name=` rewrite. The Plasma style recolour
+            covers all 120 Fluent .svgz files and fails the build if any mapped
+            Breeze colour survives; it is checked at build time against the
+            pinned Fluent-kde tree.
 
             What it is not: safe for a machine holding another operating system.
             The installer erases the whole disk you name, after you type its name

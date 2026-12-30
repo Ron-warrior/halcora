@@ -8,13 +8,15 @@ nothing.** The cursor package is the exception: it rasterises SVGs with
 ## Status
 
 All eleven packages are built by the `ISO` workflow in CI, and in the image
-built from this commit **all eleven are installed**, including
-`halcora-branding`. The first real boot (2026-12-30, QEMU/KVM) used the
-2026.12.30 full image built from `3657967`, before branding and Kvantum were
-added: it reached the live Plasma 6 Wayland desktop and applied the Windows
-layout. **No package has been tried on a real Plasma desktop, and the rebuilt
-image has not been booted.** "Built" means `makepkg` produced a package in the
-privileged container; it does not mean the theme looks right.
+built from `831c504` **all eleven are installed**, including
+`halcora-branding`; that image was installed and booted in QEMU/KVM on BIOS
+and UEFI/OVMF (full) and UEFI/OVMF (lite). Later changes on `main` (the
+complete Plasma style recolour, the macOS layout, the Windows clock fix, the
+wired-up Windows importer launcher and the named UEFI boot entry) are built in
+CI; proofs for them, when run, are recorded in `docs/boot-proof/README.md`.
+**No package has been tried on a real Plasma desktop or real hardware.**
+"Built" means `makepkg` produced a package in the privileged container; the
+boot proofs are what show it looked right.
 
 ## The set
 
@@ -28,11 +30,14 @@ privileged container; it does not mean the theme looks right.
   `scripts/rewrite-lookandfeel-defaults`, scoped to `[plasmarc][Theme]`.
 - `halcora-lookandfeel-macos` — wraps `WhiteSur-kde` (`cf4df59`) the same way,
   installed as `org.halcora.lookandfeel.macos`. Keeps WhiteSur's window
-  decoration (buttons on the left), points the desktop theme at
+  decoration (traffic-light buttons on the left), points the desktop theme at
   `HalcoraHyperOS`, uses the same section-scoped `name=` helper and the light
   Kvantum widget style, and depends on `halcora-icons-whitesur` and
-  `halcora-theme-hyperos`. The macOS layout has never been booted or tried on
-  a desktop.
+  `halcora-theme-hyperos`. WhiteSur's own Plasma 5 layout script is replaced
+  with `halcora-macos-layout.js` (Plasma 6 serialized layout: top bar with
+  launcher, Global Menu, tray and clock; centred bottom dock with icons-only
+  task manager), and `layoutdefaults` plus `scripts/halcora-layout` set
+  `ButtonsOnLeft=XIA` so Plasma 6.8 puts the buttons on the left.
 - `halcora-icons-fluent` — Fluent's icon theme, so the Windows layout's Global
   Theme stops naming an icon theme that does not exist (`Theme=Fluent-dark` in
   its `contents/defaults`). Upstream's installer builds three visible themes on
@@ -53,15 +58,12 @@ privileged container; it does not mean the theme looks right.
   HyperOS, not device-sampled — each file says so), an Aurorae window decoration
   recoloured from Fluent's using literals read from upstream's SVGs, a Kvantum
   theme built from recoloured light and dark configs and SVGs, a global
-  `/etc/xdg/Kvantum/kvantum.kvconfig` selecting `HalcoraHyperOS`, and a partial
-  Plasma style recolour. It depends on `kvantum`. The Plasma style map was
-  checked against the pinned Fluent-kde tree, not a CI build log: 79 of 120
-  `.svgz` files match and the accent changes in 69; the old map touched only 14
-  and left Breeze's blue accent in 69. The build fails if the accent matches
-  zero files and skips the style with a note only if no mapped literal matches
-  at all. It remains partial: 41 files are untouched, Breeze base colours
-  remain, and upstream's Kvantum `.svg` greys are still in place, so Qt widget
-  shapes keep Fluent's shading. None of this has been seen on screen.
+  `/etc/xdg/Kvantum/kvantum.kvconfig` selecting `HalcoraHyperOS`, and a complete
+  Plasma style recolour. It depends on `kvantum`. The map was checked against
+  the pinned Fluent-kde tree: all 120 `.svgz` files change and the accent
+  `#3482FF` is in 85 of them; the build fails if the file count, the changed
+  count or any mapped Breeze literal stops matching. Upstream's Kvantum `.svg`
+  greys are still in place, so Qt widget shapes keep Fluent's shading.
 - `halcora-defaults` — `/etc/skel/.config/kdeglobals` with two keys and no more:
   the HyperOS colour scheme (`HalcoraHyperOSLight`, because the layout packages
   carry no palette) and double-click, stated explicitly because it is the first
@@ -80,8 +82,13 @@ privileged container; it does not mean the theme looks right.
 - `halcora-migrate` — `/usr/bin/halcora-migrate`: copies Documents, Desktop,
   Downloads, Pictures, Music and Videos from a Windows profile into
   `~/Imported from Windows`. ADR-10's rules are the whole design: mount
-  read-only, refuse a volume Windows did not shut down cleanly, never write to
-  the Windows side. Command line only; no installer integration; never run.
+  read-only, refuse a volume Windows did not shut down cleanly (checked with
+  `ntfsinfo` volume flags), never write to the Windows side. Wired into the
+  app menu as **Import Files from Windows** (`halcora-import` opens Konsole and
+  runs the helper through sudo or pkexec; the live polkit rule allows
+  `/usr/bin/halcora-migrate` for `live`). The volume checks were exercised
+  against `mkntfs` images; the read-only copy from a real Windows disk is
+  still untested.
 - `halcora-branding` — installed in the image. `/etc/os-release` override, a
   Calamares branding directory with a placeholder mark, two authored vector
   wallpapers (also packed as a Plasma wallpaper package), and the store's

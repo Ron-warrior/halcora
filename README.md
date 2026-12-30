@@ -113,9 +113,11 @@ hardware install yet.
 ### Run it on Windows
 
 `Halcora.exe` from the same release runs the image in a QEMU window without
-changing your Windows installation; it downloads the image on first run. See
-[windows/README.md](windows/README.md). It has never been double-clicked; the
-first report is welcome.
+changing your Windows installation. On first run it installs QEMU with `winget`
+if QEMU is missing, downloads the image and checks it against `SHA256SUMS`.
+See [windows/README.md](windows/README.md) for the exact steps, the PowerShell
+fallback and what to do if QEMU will not install. It has never been
+double-clicked; the first report is welcome.
 
 ### Already on KDE Plasma?
 
@@ -152,6 +154,18 @@ is still partial. Also, `install-existing-plasma.sh` does not install
 `halcora-layout` leaves the current wallpaper alone instead of failing. If
 something fails, the error says where; an issue with that message is a real
 contribution.
+
+### NVIDIA graphics and Secure Boot
+
+- **NVIDIA:** the image uses nouveau by default and has a second UEFI entry
+  that only blacklists nouveau. No proprietary NVIDIA driver ships, `chwd` is
+  not in the image or the installer, and the RTX 2060 target has never booted
+  Halcora. [docs/NVIDIA.md](docs/NVIDIA.md) describes the planned `chwd` path
+  for single-GPU and hybrid graphics, and the manual steps you can try now.
+- **Secure Boot:** the ISO and its bootloader are unsigned, so firmware with
+  Secure Boot on refuses to boot it. [docs/SECURE-BOOT.md](docs/SECURE-BOOT.md)
+  explains what that means, how to enrol your own key, and what a signed build
+  would need.
 
 ## What works today, and what is coming
 
@@ -250,7 +264,9 @@ contribution.
 **Never yet done (not "probably fine"):**
 
 - Installing or booting on real hardware, with Secure Boot on or off, or with
-  network and sound. The QEMU runs used `-nic none` and no sound device.
+  network and sound. The QEMU runs used `-nic none` and no sound device. The
+  images are unsigned, so Secure Boot stays off until a signed build exists;
+  see [docs/SECURE-BOOT.md](docs/SECURE-BOOT.md).
 - A named UEFI NVRAM boot entry: `grub-install --removable` writes only
   `/boot/efi/EFI/BOOT/BOOTX64.EFI`, which OVMF boots; firmware that requires a
   named entry is untested.
@@ -284,13 +300,15 @@ recolour, both icon themes, cursor theme, both layouts, layout switcher,
 first-run dialog, new-account defaults, importer and branding. `halcora-install`
 (starter from the **Install Halcora** launcher in a Konsole window) unpacks the
 live image to disk. Two UEFI boot entries exist: the default uses nouveau, and
-the second adds `module_blacklist=nouveau` for the NVIDIA route. At the first
+the second adds `module_blacklist=nouveau` for the NVIDIA route. Neither loads
+a proprietary driver yet; see [docs/NVIDIA.md](docs/NVIDIA.md). At the first
 live login, one dialog asks: **Windows layout or macOS layout?** KDE's Welcome
 Center remains installed and launchable by hand, but does not auto-open over
 Halcora's dialog.
 
-**Not in the image yet:** proprietary NVIDIA driver, install-alongside
-partitioning, printing and Bluetooth in the lite tier, and any translation.
+**Not in the image yet:** proprietary NVIDIA driver (see
+[docs/NVIDIA.md](docs/NVIDIA.md)), install-alongside partitioning, printing and
+Bluetooth in the lite tier, and any translation.
 
 **Coming next:** test real hardware (UEFI and BIOS, Secure Boot off), network with
 a real link, sound and the macOS layout; add a named UEFI NVRAM boot entry
@@ -347,6 +365,8 @@ If you want the project to keep going, a star helps other people find it.
 - [docs/LEGAL.md](docs/LEGAL.md) — what we may redistribute
 - [docs/BUILDING.md](docs/BUILDING.md) — how the image and packages are built
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the layers and which upstream owns each
+- [docs/NVIDIA.md](docs/NVIDIA.md) — what the image has for NVIDIA today and the planned chwd path for hybrid graphics
+- [docs/SECURE-BOOT.md](docs/SECURE-BOOT.md) — the unsigned ISO under Secure Boot, and enrolling your own key
 - [iso/README.md](iso/README.md) — how the image is built and what is still missing
 - [packages/README.md](packages/README.md) — the package set
 - [windows/README.md](windows/README.md) — the Windows VM launcher
