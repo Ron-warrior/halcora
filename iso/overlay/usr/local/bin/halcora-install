@@ -327,8 +327,18 @@ say "Installing the bootloader ($firmware)"
 # grub is already in the image's package set, so there is nothing to fetch. A
 # failure here is a real failure, so it is not hidden with "|| true".
 if [[ $firmware == uefi ]]; then
+    # Two installs on purpose. The removable fallback writes
+    # EFI/BOOT/BOOTX64.EFI, which firmware boots with no NVRAM entry at all;
+    # the named install writes EFI/Halcora/grubx64.efi and adds a "Halcora"
+    # Boot#### entry when the firmware variables are writable. OVMF with a
+    # fresh variables file accepts it; if a firmware refuses, warn and keep the
+    # fallback rather than failing an install that would still boot.
+    if ! arch-chroot "$TARGET" grub-install --target=x86_64-efi \
+        --efi-directory=/boot/efi --bootloader-id=Halcora; then
+        say "warning: could not add the named UEFI boot entry; keeping the removable fallback"
+    fi
     arch-chroot "$TARGET" grub-install --target=x86_64-efi \
-        --efi-directory=/boot/efi --bootloader-id=Halcora --removable
+        --efi-directory=/boot/efi --removable
 else
     arch-chroot "$TARGET" grub-install --target=i386-pc "$device"
 fi
