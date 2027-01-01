@@ -63,10 +63,7 @@ jobs:
           pacman -S --noconfirm --needed \
             archiso \
             base-devel \
-            python \
-            qemu-system-x86 \
-            qemu-img \
-            ipxe-qemu
+            python
 
       # The theme and layout packages are built here, from this same commit,
       # and passed to the image build. Without them the ISO looks like stock
