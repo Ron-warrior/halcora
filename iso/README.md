@@ -25,6 +25,13 @@ Projects that vendor the whole profile have to pin an archiso version and go
 stale when Arch moves. Tracking it means an archiso upgrade cannot leave us with
 a dead mkinitcpio hook path.
 
+`build.sh` and `.github/workflows/iso.yml` call the shared
+[os-kit](https://github.com/Ron-warrior/os-kit) through `scripts/os-kit.sh`,
+pinned at commit `13805b3f37ed79386331aeb994d9088fb5588adf`. The kit's
+`bin/iso-check.py` checks each built image (`--require-boot`),
+`bin/release-sums.sh` writes `SHA256SUMS`, and `bin/release-check.sh` verifies
+the release folder before anything is published.
+
 ## Build
 
 Locally, on Arch, as root:

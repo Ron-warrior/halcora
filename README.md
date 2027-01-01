@@ -401,6 +401,17 @@ and research install-alongside. See [docs/ROADMAP.md](docs/ROADMAP.md) and
   recoloured decoration, Kvantum theme recolour, wallpapers, the first-run
   question, the read-only Windows import tool, and the glue between them.
 
+### Shared tooling (os-kit)
+
+`iso/build.sh` and the ISO workflow use the shared
+[os-kit](https://github.com/Ron-warrior/os-kit) tools, pinned to commit
+`13805b3f37ed79386331aeb994d9088fb5588adf` in `scripts/os-kit.sh`:
+`bin/iso-check.py` checks each built ISO (volume descriptors, cut-off download,
+El Torito boot record), `bin/release-sums.sh` writes and verifies
+`SHA256SUMS`, and `bin/release-check.sh` checks the release folder before
+publishing. `bin/qemu-boot.py` from the same kit made the QEMU boot proofs in
+`docs/boot-proof/`.
+
 ## Reporting issues
 
 - **Booted the ISO?** Use the **Boot or install report** issue template and
