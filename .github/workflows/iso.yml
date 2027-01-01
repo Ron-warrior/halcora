@@ -63,7 +63,10 @@ jobs:
           pacman -S --noconfirm --needed \
             archiso \
             base-devel \
-            python
+            python \
+            qemu-system-x86 \
+            qemu-img \
+            ipxe-qemu
 
       # The theme and layout packages are built here, from this same commit,
       # and passed to the image build. Without them the ISO looks like stock
@@ -125,9 +128,99 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  install-proof:
+    name: Install ${{ matrix.tier }} ISO and boot from disk
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      # Prove both tiers independently; a lite install failure must not hide
+      # whether the full image installs and boots.
+      fail-fast: false
+      matrix:
+        tier: [full, lite]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU and ISO tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 qemu-utils util-linux ipxe-qemu
+
+      - name: Download the ${{ matrix.tier }} ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: halcora-${{ matrix.tier }}
+          path: isos
+
+      - name: Unattended install and boot from disk
+        env:
+          TIER: ${{ matrix.tier }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          isos=(isos/*.iso)
+          if (( ${#isos[@]} != 1 )); then
+            echo "::error::expected one ISO in isos/, found ${#isos[@]}"
+            exit 1
+          fi
+          iso=${isos[0]}
+          label=$(blkid -p -s LABEL -o value "$iso")
+          if [ -z "$label" ]; then
+            echo "::error::could not read the ISO volume label"
+            exit 1
+          fi
+          echo "ISO: $iso (label $label)"
+          args=(
+            --iso "$iso"
+            --disk "installed-$TIER.qcow2"
+            --disk-size 20G
+            --force
+            --install-append "archisobasedir=halcora archisolabel=$label halcora.autoinstall=1 halcora.auto.disk=vda console=ttyS0"
+            --install-expect HALCORA_INSTALL_OK
+            --install-fail-expect HALCORA_INSTALL_FAILED
+            --login-expect HALCORA_INSTALLED_LOGIN_READY
+            --log-dir "proof/$TIER"
+            --qemu qemu-system-x86_64
+            --qemu-img qemu-img
+            --seconds 7200
+            --login-seconds 900
+            --mem 4096
+            --cpus 2
+          )
+          # Use KVM when the runner exposes it; otherwise fall back to TCG.
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            args+=(--no-kvm)
+          fi
+          bash scripts/os-kit.sh qemu-install.py "${args[@]}"
+          grep -q HALCORA_INSTALL_OK "proof/$TIER/install.log"
+          grep -q HALCORA_INSTALLED_LOGIN_READY "proof/$TIER/installed.log"
+
+      - name: Show install proof serial tails
+        if: failure()
+        run: |
+          set +e
+          for f in "proof/${{ matrix.tier }}/install.log" "proof/${{ matrix.tier }}/installed.log"; do
+            if [ -f "$f" ]; then
+              echo "=== $f (last 80 lines) ==="
+              tail -n 80 "$f"
+            fi
+          done
+
+      - name: Upload install proof logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halcora-${{ matrix.tier }}-install-proof
+          path: proof/
+          if-no-files-found: warn
+          retention-days: 14
+
   release:
     name: Publish prealpha release
-    needs: build
+    needs: [build, install-proof]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
