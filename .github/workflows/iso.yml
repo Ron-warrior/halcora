@@ -379,16 +379,17 @@ jobs:
           body: |
             Built from ${{ github.sha }}.
 
-            An early prealpha image. The 2026.12.30 full image from 831c504
-            installed to a blank disk in QEMU/KVM (BIOS and UEFI/OVMF) and
-            rebooted to the installed KDE Plasma 6 Wayland desktop with the
-            Windows layout, Halcora wallpaper, Kvantum widgets and HyperOS-light
-            colours kept; the lite image installed on UEFI/OVMF; the full live
-            image booted on BIOS and UEFI/OVMF and the lite live image on BIOS.
-            Boot and install reports, screenshots, serial logs, asset sizes and
-            SHA-256 hashes are in docs/boot-proof; anything not recorded there
-            has not been tested. Network with a real link, sound, real hardware
-            and Secure Boot are untested.
+            An early prealpha image. Every published build is gated on both
+            install-proof and live-proof before this release is updated: the
+            full and lite ISOs are installed to a blank disk and booted from
+            disk, and both live ISOs are booted on BIOS and UEFI/OVMF (full and
+            lite, four legs) with os-kit's bin/qemu-boot.py. Each live leg must
+            show the HALCORA_LIVE_READY serial marker from the live desktop and
+            a non-empty desktop screenshot. Boot and install reports,
+            screenshots, serial logs, asset sizes and SHA-256 hashes are in
+            docs/boot-proof; anything not recorded there has not been tested.
+            Network with a real link, sound, real hardware and Secure Boot are
+            untested.
 
             This build includes the complete Plasma style recolour (all 120
             Fluent .svgz files, no stock Breeze colour left), the Windows
