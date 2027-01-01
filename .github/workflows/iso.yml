@@ -212,7 +212,6 @@ jobs:
         with:
           name: halcora-${{ matrix.tier }}-install-proof
           path: proof/
-          if-files-found: assign
           if-no-files-found: warn
           retention-days: 14
 
