@@ -158,6 +158,8 @@ ln -sf /usr/lib/systemd/system/NetworkManager-dispatcher.service \
 ln -sf /dev/null "$SYSTEMD/multi-user.target.wants/systemd-networkd.service"
 ln -sf /etc/systemd/system/halcora-autoinstall.service \
     "$SYSTEMD/multi-user.target.wants/halcora-autoinstall.service"
+ln -sf /etc/systemd/system/halcora-live-ready.service \
+    "$SYSTEMD/multi-user.target.wants/halcora-live-ready.service"
 
 # releng ships systemd-networkd wired-link config. We use NetworkManager for both
 # wired and wireless, and two network managers fighting over one link is a

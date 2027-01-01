@@ -405,12 +405,19 @@ and research install-alongside. See [docs/ROADMAP.md](docs/ROADMAP.md) and
 
 `iso/build.sh` and the ISO workflow use the shared
 [os-kit](https://github.com/Ron-warrior/os-kit) tools, pinned to commit
-`007488e4aed34e2a62a9e837ba2fce18d3488a8b` in `scripts/os-kit.sh`:
+`452a2cd53f703cb81e698cb9960cc47063ae8575` in `scripts/os-kit.sh`:
 `bin/iso-check.py` checks each built ISO (volume descriptors, cut-off download,
 El Torito boot record), `bin/release-sums.sh` writes and verifies
-`SHA256SUMS`, and `bin/release-check.sh` checks the release folder before
-publishing. `bin/qemu-boot.py` from the same kit made the QEMU boot proofs in
-`docs/boot-proof/`.
+`SHA256SUMS`, `bin/release-check.sh` checks the release folder before
+publishing, and `bin/qemu-boot.py` boots the real live ISO in the CI
+`live-proof` job.
+
+The `live-proof` job in `.github/workflows/iso.yml` boots the full and lite
+ISOs on BIOS and UEFI/OVMF with `qemu-boot.py --iso`, waits for the
+`HALCORA_LIVE_READY` marker written once SDDM and Plasma are running, and
+uploads `live.log` and `live-desktop.png`. `docs/TESTING.md` has the exact
+QEMU command, and `iso/README.md` describes the job. `bin/qemu-boot.py` from
+the same kit also made the historical QEMU boot proofs in `docs/boot-proof/`.
 
 ## Reporting issues
 

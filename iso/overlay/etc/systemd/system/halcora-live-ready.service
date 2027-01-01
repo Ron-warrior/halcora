@@ -1,0 +1,15 @@
+[Unit]
+Description=Halcora CI live boot marker
+After=display-manager.service
+Wants=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/halcora-live-ready
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=1700
+
+[Install]
+WantedBy=multi-user.target

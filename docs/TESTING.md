@@ -228,6 +228,39 @@ boots did). For the install test, add a blank qcow2 disk (for example
 with `-boot c` and no `-cdrom` afterwards; remember that the installer erases
 the disk you name.
 
+## Continuous live boot proof
+
+The `ISO` workflow runs os-kit's `bin/qemu-boot.py` through
+`scripts/os-kit.sh` for the full and lite ISOs on BIOS and UEFI/OVMF. The
+`live-proof` job boots the ISO with `--iso`, `--machine q35` and no NIC, waits
+for the live marker `HALCORA_LIVE_READY` (written by `halcora-live-ready` once
+SDDM and `plasmashell` are running), then saves `live-desktop.png`. The serial
+log and screenshot are uploaded as `halcora-<tier>-<firmware>-live-proof`.
+That is the automated version of the manual recipe above; the kit lives at
+https://github.com/Ron-warrior/os-kit.
+
+Run the same live proof by hand (BIOS example, full tier; swap `full` for
+`lite` and add the UEFI flags for the other matrix cases):
+
+    mkdir -p proof/full-bios
+    printf 'wait 20\nshot %s/live-desktop.png\n' proof/full-bios > proof/full-bios/actions.txt
+    bash scripts/os-kit.sh qemu-boot.py \
+      --iso isos/halcora-full-*.iso \
+      --machine q35 --mem 4096 --cpus 2 --seconds 1800 \
+      --serial proof/full-bios/live.log \
+      --actions proof/full-bios/actions.txt \
+      --expect HALCORA_LIVE_READY --expect-early \
+      -- -nic none
+    grep -q HALCORA_LIVE_READY proof/full-bios/live.log
+    test -s proof/full-bios/live-desktop.png
+
+For UEFI add `--uefi --ovmf /usr/share/OVMF/OVMF_CODE_4M.fd
+--ovmf-vars /usr/share/OVMF/OVMF_VARS_4M.fd` when both files exist; otherwise
+add just `--uefi` so qemu-boot.py finds a complete OVMF pair. Add `--no-kvm`
+when `/dev/kvm` is not readable and writable by the current user. In CI the
+ISO files are downloaded into `isos/` and the proof output goes to
+`proof/<tier>-<firmware>/`.
+
 ## The Windows route
 
 On Windows, download **Halcora.exe** from the same release and double-click it.

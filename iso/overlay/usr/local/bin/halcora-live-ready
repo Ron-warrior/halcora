@@ -1,0 +1,39 @@
+#!/bin/bash
+# halcora-live-ready: write a serial marker when the live desktop is up.
+#
+# CI boots the live ISO with os-kit's qemu-boot.py and waits for the marker
+# below. The unit is enabled only for the live image; halcora-install removes
+# it from the installed system. During an unattended install boot
+# (halcora.autoinstall=1) the live desktop is not used, so exit at once.
+set -u
+
+cmdline=$(cat /proc/cmdline 2>/dev/null || true)
+case " $cmdline " in
+    *" halcora.autoinstall=1 "*) exit 0 ;;
+esac
+
+serial() {
+    local line=$1
+    for dev in /dev/ttyS0 /dev/console; do
+        if [ -w "$dev" ]; then
+            printf '%s\n' "$line" > "$dev" 2>/dev/null || true
+        fi
+    done
+    printf '%s\n' "$line"
+}
+
+# Wait for the display manager and the Plasma shell. The marker means the
+# live desktop process is running, not merely that the kernel or bootloader
+# started.
+for _ in $(seq 1 1500); do
+    if systemctl is-active --quiet sddm 2>/dev/null &&
+       pgrep -x plasmashell >/dev/null 2>&1; then
+        sleep 5
+        serial 'HALCORA_LIVE_READY'
+        exit 0
+    fi
+    sleep 1
+done
+
+serial 'HALCORA_LIVE_TIMEOUT'
+exit 1

@@ -1,5 +1,12 @@
 # Boot proofs
 
+The `ISO` workflow also runs an automated live boot proof with os-kit's
+[`bin/qemu-boot.py`](https://github.com/Ron-warrior/os-kit) for the full and
+lite ISOs on BIOS and UEFI/OVMF. It waits for `HALCORA_LIVE_READY` from the
+live desktop and uploads the serial log and screenshot as the
+`halcora-<tier>-<firmware>-live-proof` workflow artifact; `docs/TESTING.md`
+has the command and `iso/README.md` describes the job.
+
 ## Fix round: 2026-12-30 (build from `a44e8ef`)
 
 The full report is

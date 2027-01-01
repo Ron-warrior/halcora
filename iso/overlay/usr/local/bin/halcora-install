@@ -256,8 +256,11 @@ rm -f  "$TARGET/etc/sysusers.d/live.conf" \
        "$TARGET/usr/local/bin/halcora-installer-root" \
        "$TARGET/usr/local/bin/halcora-install" \
        "$TARGET/usr/local/bin/halcora-autoinstall" \
+       "$TARGET/usr/local/bin/halcora-live-ready" \
        "$TARGET/etc/systemd/system/halcora-autoinstall.service" \
-       "$TARGET/etc/systemd/system/multi-user.target.wants/halcora-autoinstall.service"
+       "$TARGET/etc/systemd/system/halcora-live-ready.service" \
+       "$TARGET/etc/systemd/system/multi-user.target.wants/halcora-autoinstall.service" \
+       "$TARGET/etc/systemd/system/multi-user.target.wants/halcora-live-ready.service"
 sed -i '/^live:/d' "$TARGET/etc/passwd" "$TARGET/etc/shadow" "$TARGET/etc/group" "$TARGET/etc/gshadow" 2>/dev/null || true
 
 # releng enables units that only make sense on the live medium. Left behind,

@@ -27,10 +27,13 @@ a dead mkinitcpio hook path.
 
 `build.sh` and `.github/workflows/iso.yml` call the shared
 [os-kit](https://github.com/Ron-warrior/os-kit) through `scripts/os-kit.sh`,
-pinned at commit `007488e4aed34e2a62a9e837ba2fce18d3488a8b`. The kit's
+pinned at commit `452a2cd53f703cb81e698cb9960cc47063ae8575`. The kit's
 `bin/iso-check.py` checks each built image (`--require-boot`),
-`bin/release-sums.sh` writes `SHA256SUMS`, and `bin/release-check.sh` verifies
-the release folder before anything is published.
+`bin/release-sums.sh` writes `SHA256SUMS`, `bin/release-check.sh` verifies
+the release folder before anything is published, and `bin/qemu-boot.py`
+boots the real live ISO in the `live-proof` job for full/lite on BIOS and
+UEFI/OVMF. That job waits for `HALCORA_LIVE_READY` from the live desktop and
+uploads `live.log` and `live-desktop.png` as artifacts.
 
 ## Build
 
