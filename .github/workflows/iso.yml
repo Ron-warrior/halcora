@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Install git
-        run: pacman -Sy --noconfirm --needed git
+        run: pacman -Sy --noconfirm --needed git curl
 
       - uses: actions/checkout@v4
 
@@ -62,7 +62,8 @@ jobs:
         run: |
           pacman -S --noconfirm --needed \
             archiso \
-            base-devel
+            base-devel \
+            python
 
       # The theme and layout packages are built here, from this same commit,
       # and passed to the image build. Without them the ISO looks like stock
@@ -133,29 +134,28 @@ jobs:
       # One job publishes, after both tiers have built. Publishing from inside
       # the matrix would have two jobs writing the same release at once, and the
       # winner would be whichever finished last rather than whichever is right.
+      - uses: actions/checkout@v4
+
       - name: Collect the ISOs
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+          merge-multiple: true
 
-      - name: Index them
+      # SHA256SUMS and the ISO structure checks come from the shared os-kit,
+      # pinned in scripts/os-kit.sh.
+      - name: Index and check the release folder
         run: |
           set -eu
-          cd artifacts
-          mapfile -t isos < <(find . -name '*.iso' -type f | sort)
+          mapfile -t isos < <(find artifacts -maxdepth 1 -name '*.iso' -type f | sort)
           if (( ${#isos[@]} == 0 )); then
             echo '::error::no ISO was downloaded from the build jobs'
             exit 1
           fi
           printf 'shipping:\n'
           printf '  %s\n' "${isos[@]}"
-          : > SHA256SUMS
-          for iso in "${isos[@]}"; do
-            dir=$(dirname "$iso")
-            base=$(basename "$iso")
-            ( cd "$dir" && sha256sum "$base" ) >> SHA256SUMS
-          done
-          cat SHA256SUMS
+          bash scripts/os-kit.sh release-sums.sh write artifacts
+          bash scripts/os-kit.sh release-check.sh artifacts --require-boot
 
       # softprops/action-gh-release overwrites assets with the same name but
       # leaves older names in place, so without this the release page grows a
