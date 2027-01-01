@@ -212,12 +212,110 @@ jobs:
         with:
           name: halcora-${{ matrix.tier }}-install-proof
           path: proof/
+          if-files-found: assign
+          if-no-files-found: warn
+          retention-days: 14
+
+  live-proof:
+    name: Boot ${{ matrix.tier }} ISO live (${{ matrix.firmware }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      # Prove the real ISO boot path, not just the direct kernel boot used by
+      # the install proof: syslinux on BIOS, systemd-boot on UEFI/OVMF.
+      fail-fast: false
+      matrix:
+        tier: [full, lite]
+        firmware: [bios, uefi]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 qemu-utils util-linux ipxe-qemu ovmf
+
+      - name: Download the ${{ matrix.tier }} ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: halcora-${{ matrix.tier }}
+          path: isos
+
+      - name: Boot the live ISO with os-kit qemu-boot.py
+        env:
+          TIER: ${{ matrix.tier }}
+          FIRMWARE: ${{ matrix.firmware }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          isos=(isos/*.iso)
+          if (( ${#isos[@]} != 1 )); then
+            echo "::error::expected one ISO in isos/, found ${#isos[@]}"
+            exit 1
+          fi
+          iso=${isos[0]}
+          proof="proof/$TIER-$FIRMWARE"
+          mkdir -p "$proof"
+          # The marker fires once SDDM and plasmashell are running; give the
+          # desktop a little more time before taking the screenshot.
+          printf 'wait 20\nshot %s/live-desktop.png\n' "$proof" > "$proof/actions.txt"
+          args=(
+            --iso "$iso"
+            --machine q35
+            --mem 4096
+            --cpus 2
+            --seconds 1800
+            --serial "$proof/live.log"
+            --actions "$proof/actions.txt"
+            --expect HALCORA_LIVE_READY
+            --expect-early
+          )
+          if [ "$FIRMWARE" = uefi ]; then
+            if [ -f /usr/share/OVMF/OVMF_CODE_4M.fd ] && \
+               [ -f /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
+              args+=(--uefi --ovmf /usr/share/OVMF/OVMF_CODE_4M.fd \
+                --ovmf-vars /usr/share/OVMF/OVMF_VARS_4M.fd)
+            else
+              # Let qemu-boot.py find a complete OVMF pair. Passing a lone
+              # CODE file without VARS falls back to -bios, which is wrong.
+              args+=(--uefi)
+            fi
+          fi
+          # qemu-boot.py enables KVM only when /dev/kvm is readable and
+          # writable; pass --no-kvm when this runner cannot access it.
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            args+=(--no-kvm)
+          fi
+          args+=(-- -nic none)
+          bash scripts/os-kit.sh qemu-boot.py "${args[@]}"
+          grep -q HALCORA_LIVE_READY "$proof/live.log"
+          test -s "$proof/live-desktop.png"
+
+      - name: Show live proof serial tail
+        if: failure()
+        run: |
+          set +e
+          f="proof/${{ matrix.tier }}-${{ matrix.firmware }}/live.log"
+          if [ -f "$f" ]; then
+            echo "=== $f (last 80 lines) ==="
+            tail -n 80 "$f"
+          fi
+
+      - name: Upload live proof logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halcora-${{ matrix.tier }}-${{ matrix.firmware }}-live-proof
+          path: proof/
           if-no-files-found: warn
           retention-days: 14
 
   release:
     name: Publish prealpha release
-    needs: [build, install-proof]
+    needs: [build, install-proof, live-proof]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
