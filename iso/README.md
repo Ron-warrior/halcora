@@ -27,7 +27,7 @@ a dead mkinitcpio hook path.
 
 `build.sh` and `.github/workflows/iso.yml` call the shared
 [os-kit](https://github.com/Ron-warrior/os-kit) through `scripts/os-kit.sh`,
-pinned at commit `13805b3f37ed79386331aeb994d9088fb5588adf`. The kit's
+pinned at commit `16ff925601b995364248ede06eaa6471fd9618db`. The kit's
 `bin/iso-check.py` checks each built image (`--require-boot`),
 `bin/release-sums.sh` writes `SHA256SUMS`, and `bin/release-check.sh` verifies
 the release folder before anything is published.
