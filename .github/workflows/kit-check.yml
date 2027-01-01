@@ -5,28 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  os-kit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Show the os-kit pin
-        run: bash scripts/kit-pin.sh
-      - name: Fetch and test the pinned os-kit
-        run: |
-          set -euo pipefail
-          rev=$(bash scripts/kit-pin.sh | awk '{print $2}')
-          test -n "$rev"
-          kit=$(mktemp -d)
-          trap 'rm -rf "$kit"' EXIT
-          git init -q "$kit"
-          git -C "$kit" remote add origin https://github.com/Ron-warrior/os-kit.git
-          git -C "$kit" fetch -q --depth 1 origin "$rev"
-          git -C "$kit" checkout -q --detach FETCH_HEAD
-          got=$(git -C "$kit" rev-parse HEAD)
-          if [ "$got" != "$rev" ]; then
-            echo "os-kit pin mismatch: expected $rev, got $got" >&2
-            exit 1
-          fi
-          echo "os-kit fetched at $got"
-          (cd "$kit" && bash tests/selftest.sh && python3 tests/test_qemu_boot.py)
+  kit-check:
+    uses: Ron-warrior/os-kit/.github/workflows/kit-check.yml@v0.1.0
+    with:
+      kit_commit: 452a2cd53f703cb81e698cb9960cc47063ae8575
+      adopter_repo: Ron-warrior/halcora
