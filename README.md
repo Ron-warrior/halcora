@@ -405,7 +405,7 @@ and research install-alongside. See [docs/ROADMAP.md](docs/ROADMAP.md) and
 
 `iso/build.sh` and the ISO workflow use the shared
 [os-kit](https://github.com/Ron-warrior/os-kit) tools, pinned to commit
-`16ff925601b995364248ede06eaa6471fd9618db` in `scripts/os-kit.sh`:
+`007488e4aed34e2a62a9e837ba2fce18d3488a8b` in `scripts/os-kit.sh`:
 `bin/iso-check.py` checks each built ISO (volume descriptors, cut-off download,
 El Torito boot record), `bin/release-sums.sh` writes and verifies
 `SHA256SUMS`, and `bin/release-check.sh` checks the release folder before

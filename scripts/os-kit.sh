@@ -11,7 +11,7 @@
 set -euo pipefail
 
 OS_KIT_REPO="https://github.com/Ron-warrior/os-kit"
-OS_KIT_REV="16ff925601b995364248ede06eaa6471fd9618db"
+OS_KIT_REV="007488e4aed34e2a62a9e837ba2fce18d3488a8b"
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
@@ -24,7 +24,7 @@ die() {
 tool=$1
 shift
 case "$tool" in
-    release-sums.sh|release-check.sh|iso-check.py|qemu-boot.py) ;;
+    release-sums.sh|release-check.sh|iso-check.py|qemu-boot.py|qemu-install.py) ;;
     *) die "unknown os-kit tool: $tool" ;;
 esac
 

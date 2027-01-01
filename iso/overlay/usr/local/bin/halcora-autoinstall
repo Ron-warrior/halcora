@@ -1,0 +1,60 @@
+#!/bin/bash
+# halcora-autoinstall: run halcora-install without prompts for CI proofs.
+#
+# The systemd unit runs this on every live boot. It does nothing unless the
+# kernel command line contains halcora.autoinstall=1. When requested it waits
+# for the live squashfs (archiso has already mounted the ISO before switch_root),
+# runs the normal installer with --auto, prints a serial marker, and powers off.
+set -u
+
+cmdline=$(cat /proc/cmdline 2>/dev/null || true)
+case " $cmdline " in
+    *" halcora.autoinstall=1 "*) ;;
+    *) exit 0 ;;
+esac
+
+serial() {
+    local line=$1
+    if [ -w /dev/ttyS0 ]; then
+        printf '%s\n' "$line" > /dev/ttyS0 2>/dev/null || true
+    fi
+    if [ -w /dev/console ]; then
+        printf '%s\n' "$line" > /dev/console 2>/dev/null || true
+    fi
+    printf '%s\n' "$line"
+}
+
+SQUASHFS_GLOB='/run/archiso/bootmnt/halcora/x86_64/airootfs.sfs'
+SQUASHFS_COPYTORAM='/run/archiso/copytoram/airootfs.sfs'
+
+serial 'HALCORA_AUTOINSTALL_START'
+for _ in $(seq 1 240); do
+    if [ -f "$SQUASHFS_GLOB" ] || [ -f "$SQUASHFS_COPYTORAM" ]; then
+        break
+    fi
+    sleep 0.5
+done
+
+if [ ! -x /usr/local/bin/halcora-install ]; then
+    serial 'HALCORA_INSTALL_FAILED: installer missing'
+    exit 1
+fi
+
+/usr/local/bin/halcora-install --auto
+rc=$?
+
+sync
+if [ "$rc" -eq 0 ]; then
+    serial 'HALCORA_INSTALL_OK'
+else
+    serial "HALCORA_INSTALL_FAILED: rc=$rc"
+fi
+sync
+
+# Make the VM exit when QEMU was started without qemu-boot's early stop.
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl poweroff --no-block >/dev/null 2>&1 || true
+else
+    poweroff -f >/dev/null 2>&1 || true
+fi
+exit "$rc"

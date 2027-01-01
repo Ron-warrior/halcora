@@ -36,6 +36,7 @@ file_permissions=(
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/halcora-installer"]="0:0:755"
   ["/usr/local/bin/halcora-install"]="0:0:755"
+  ["/usr/local/bin/halcora-autoinstall"]="0:0:755"
   ["/home/live"]="1000:1000:750"
   ["/home/live/.config"]="1000:1000:755"
   ["/home/live/.config/kdeglobals"]="1000:1000:644"

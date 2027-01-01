@@ -1,0 +1,16 @@
+[Unit]
+Description=Halcora unattended install (CI)
+After=local-fs.target systemd-udevd.service
+Wants=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/halcora-autoinstall
+TimeoutStartSec=7200
+StandardOutput=journal+console
+StandardError=journal+console
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
