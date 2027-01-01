@@ -193,6 +193,19 @@ install -d -o 1000 -g 1000 -m 750 "$PROFILE/airootfs/home/live"
 printf '==> mkarchiso\n'
 mkarchiso -v -w "$WORK/work" -o "$OUT" "$PROFILE"
 
+# Check each image and write SHA256SUMS with the shared os-kit tools, the same
+# ones the ISO workflow uses before publishing. os-kit is pinned in
+# scripts/os-kit.sh.
+printf '==> checking the ISO and writing SHA256SUMS (os-kit)\n'
+isos=("$OUT"/*.iso)
+names=()
+for iso in "${isos[@]}"; do
+    [ -f "$iso" ] || continue
+    bash "$ROOT/scripts/os-kit.sh" iso-check.py "$iso" --require-boot
+    names+=("$(basename "$iso")")
+done
+[ ${#names[@]} -gt 0 ] || { printf 'no ISO was built in %s\n' "$OUT" >&2; exit 1; }
+bash "$ROOT/scripts/os-kit.sh" release-sums.sh write "$OUT" "${names[@]}"
+
 printf '==> done\n'
 ls -lh "$OUT"
-( cd "$OUT" && sha256sum ./*.iso > SHA256SUMS && cat SHA256SUMS )
