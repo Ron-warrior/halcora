@@ -7,6 +7,21 @@ live desktop and uploads the serial log and screenshot as the
 `halcora-<tier>-<firmware>-live-proof` workflow artifact; `docs/TESTING.md`
 has the command and `iso/README.md` describes the job.
 
+## Round 4 live boot proof: 2027-01-01 (commit `23caaba`)
+
+On 2027-01-01 CI run
+[`53169248269`](https://github.com/Ron-warrior/halcora/actions/runs/53169248269)
+on commit `23caaba2566263cd944735169076d37c9a1c3fa9` booted the live ISOs
+with os-kit [`bin/qemu-boot.py`](https://github.com/Ron-warrior/os-kit) for the
+full and lite ISOs on BIOS and UEFI/OVMF. All four legs passed: the harness
+saw the serial marker `HALCORA_LIVE_READY` from the live desktop and verified
+a desktop screenshot. The four workflow artifacts are
+`halcora-full-bios-live-proof`, `halcora-full-uefi-live-proof`,
+`halcora-lite-bios-live-proof` and `halcora-lite-uefi-live-proof`; each
+holds `live.log`, `live-desktop.png` and `actions.txt`. The job uses the
+os-kit pin `452a2cd53f703cb81e698cb9960cc47063ae8575` from
+`scripts/os-kit.sh`.
+
 ## Fix round: 2026-12-30 (build from `a44e8ef`)
 
 The full report is
