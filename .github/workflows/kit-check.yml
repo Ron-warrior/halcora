@@ -12,5 +12,5 @@ jobs:
   kit-check:
     uses: Ron-warrior/os-kit/.github/workflows/kit-check.yml@v0.1.0
     with:
-      kit_commit: 452a2cd53f703cb81e698cb9960cc47063ae8575
+      kit_commit: 75cdf05edb06a0fb4a38471c016656ac819c59f3
       adopter_repo: Ron-warrior/halcora
