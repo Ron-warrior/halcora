@@ -1,0 +1,196 @@
+name: Release sync guard
+
+# Halcora publishes ISO assets to its moving prealpha release, not an APK.
+# This guard keeps the caller interface from os-kit's docs/TEMPLATE.md
+# (schedule, workflow_dispatch release_tag input, read-only permissions, guard
+# job) and adapts the check to the ISO release process as the template says:
+# the release must be built from main, list both ISO assets with matching
+# SHA256SUMS, keep the os-kit pin on the newest release line, and keep main CI
+# green.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional release tag to check instead of the newest release
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check release sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          problems=()
+          add_problem() { problems+=("$1"); }
+          die() { echo "::error::release-sync: $*" >&2; exit 2; }
+
+          [ -f scripts/os-kit.sh ] || die "missing scripts/os-kit.sh"
+          PIN="$(sed -n 's/^OS_KIT_REV="\([^"]*\)"$/\1/p' scripts/os-kit.sh | head -n 1)"
+          [ -n "$PIN" ] || die "OS_KIT_REV not found in scripts/os-kit.sh"
+          [[ "$PIN" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]] || die "bad os-kit pin: $PIN"
+          TAGS="$(git ls-remote --tags --refs https://github.com/Ron-warrior/os-kit.git 'refs/tags/v*' | sed 's#.*refs/tags/##' | sort -V)"
+          NEWEST_KIT_TAG="$(printf '%s\n' "$TAGS" | tail -n 1)"
+          [ -n "$NEWEST_KIT_TAG" ] || die "cannot read the newest os-kit tag"
+          if ! printf '%s\n' "$TAGS" | grep -qxF "$PIN"; then
+            add_problem "pinned os-kit ref $PIN is not a known tag; newest kit tag is $NEWEST_KIT_TAG"
+          else
+            pin_line=""
+            newest_line=""
+            if [[ "$PIN" =~ ^v([0-9]+)\.([0-9]+)\. ]]; then
+              pin_line="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            fi
+            if [[ "$NEWEST_KIT_TAG" =~ ^v([0-9]+)\.([0-9]+)\. ]]; then
+              newest_line="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            fi
+            if [ -z "$pin_line" ] || [ -z "$newest_line" ] || [ "$pin_line" != "$newest_line" ]; then
+              add_problem "pinned os-kit ref $PIN is far behind newest kit tag $NEWEST_KIT_TAG"
+            fi
+          fi
+
+          HEAD_SHA="$(gh api "repos/$REPO/commits/main" --jq .sha)" || die "cannot read main commit of $REPO"
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || die "main commit SHA missing for $REPO"
+          OWNER="${REPO%%/*}"
+          NAME="${REPO#*/}"
+
+          if [ -n "$RELEASE_TAG" ]; then
+            release_query='query($owner:String!,$name:String!,$tag:String!){ repository(owner:$owner,name:$name){ release(tagName:$tag){ tagName description isDraft isPrerelease createdAt publishedAt tag{target{oid}} releaseAssets(first:20){nodes{id name size digest}} } } }'
+            release_raw="$(gh api graphql -f query="$release_query" -f owner="$OWNER" -f name="$NAME" -f tag="$RELEASE_TAG" 2>/dev/null)" || die "cannot read release $RELEASE_TAG of $REPO"
+            RELEASE="$(jq -c '.data.repository.release // empty' <<<"$release_raw")"
+            [ -n "$RELEASE" ] || die "release with tag $RELEASE_TAG was not found in $REPO"
+          else
+            release_query='query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){ releases(first:10,orderBy:{field:CREATED_AT,direction:DESC}){ nodes{ tagName description isDraft isPrerelease createdAt publishedAt tag{target{oid}} releaseAssets(first:20){nodes{id name size digest}} } } } }'
+            release_raw="$(gh api graphql -f query="$release_query" -f owner="$OWNER" -f name="$NAME" 2>/dev/null)" || die "cannot read releases of $REPO"
+            RELEASE="$(jq -c '[.data.repository.releases.nodes[]? | select(.isDraft | not)][0] // empty' <<<"$release_raw")"
+            [ -n "$RELEASE" ] || die "no published release was found in $REPO"
+          fi
+          TAG_NAME="$(jq -r '.tagName // empty' <<<"$RELEASE")"
+          [ -n "$TAG_NAME" ] || die "release tag name is empty in $REPO"
+          BODY="$(jq -r '.description // ""' <<<"$RELEASE" | tr -d '\r')"
+
+          BUILT=""
+          re_built='Built from ([0-9a-fA-F]{40})'
+          if [[ "$BODY" =~ $re_built ]]; then
+            BUILT="${BASH_REMATCH[1],,}"
+          fi
+          if [ -z "$BUILT" ]; then
+            add_problem "release $TAG_NAME body does not name the built commit"
+          elif [ "$BUILT" != "$HEAD_SHA" ]; then
+            if ! cmp_raw="$(gh api "repos/$REPO/compare/$BUILT...$HEAD_SHA" 2>/dev/null)"; then
+              add_problem "cannot compare release built commit $BUILT with newest main $HEAD_SHA"
+            else
+              cmp_status="$(jq -r '.status // empty' <<<"$cmp_raw")"
+              case "$cmp_status" in
+                identical) ;;
+                ahead)
+                  changed="$(jq -r '.files[]?.filename' <<<"$cmp_raw" | grep -E '^(iso/|packages/|scripts/)|^\.github/workflows/iso\.yml$' || true)"
+                  if [ -n "$changed" ]; then
+                    add_problem "release $TAG_NAME was built from $BUILT, but main has newer ISO inputs in $HEAD_SHA: $(printf '%s' "$changed" | tr '\n' ' ')"
+                  fi
+                  ;;
+                *)
+                  add_problem "release $TAG_NAME built commit $BUILT is not in main history (compare status: ${cmp_status:-unknown}; newest main is $HEAD_SHA)"
+                  ;;
+              esac
+            fi
+          fi
+
+          ASSETS="$(jq -c '.releaseAssets.nodes // []' <<<"$RELEASE")"
+          SUMS_ID="$(jq -r '.[] | select(.name=="SHA256SUMS") | .id' <<<"$ASSETS" | head -n 1)"
+          if [ -z "$SUMS_ID" ]; then
+            add_problem "release $TAG_NAME has no SHA256SUMS asset"
+          fi
+          full_count="$(jq '[.[] | select((.name // "") | test("^halcora-full-.*\\.iso$"))] | length' <<<"$ASSETS")"
+          lite_count="$(jq '[.[] | select((.name // "") | test("^halcora-lite-.*\\.iso$"))] | length' <<<"$ASSETS")"
+          if [ "$full_count" -eq 0 ]; then
+            add_problem "release $TAG_NAME has no full ISO asset"
+          fi
+          if [ "$lite_count" -eq 0 ]; then
+            add_problem "release $TAG_NAME has no lite ISO asset"
+          fi
+          while IFS=$'\t' read -r aname adigest; do
+            [ -n "$aname" ] || continue
+            if [[ ! "$adigest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              add_problem "asset $aname has no sha256 digest (got: ${adigest:-none})"
+            fi
+          done < <(jq -r '.[] | select((.name // "") | endswith(".iso")) | [.name, (.digest // "")] | @tsv' <<<"$ASSETS")
+
+          if [ -n "$SUMS_ID" ]; then
+            if ! SUMS="$(gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$SUMS_ID" 2>/dev/null)"; then
+              add_problem "cannot download SHA256SUMS asset from release $TAG_NAME"
+            else
+              found=0
+              while IFS= read -r line; do
+                [ -n "$line" ] || continue
+                if [[ "$line" =~ ^([0-9a-f]{64})[[:space:]]+\*?(.+)$ ]]; then
+                  found=$((found + 1))
+                  sum_sha="${BASH_REMATCH[1]}"
+                  sum_name="${BASH_REMATCH[2]}"
+                  asset_digest="$(jq -r --arg n "$sum_name" '.[] | select(.name==$n) | .digest // ""' <<<"$ASSETS" | head -n 1)"
+                  if [ -z "$asset_digest" ]; then
+                    add_problem "SHA256SUMS names $sum_name, but that asset is not attached to release $TAG_NAME"
+                  elif [ "$asset_digest" != "sha256:$sum_sha" ]; then
+                    add_problem "SHA256SUMS hash $sum_sha for $sum_name does not match asset digest $asset_digest"
+                  fi
+                fi
+              done <<< "$SUMS"
+              if [ "$found" -eq 0 ]; then
+                add_problem "SHA256SUMS asset has no checksum lines"
+              fi
+            fi
+          fi
+
+          query='query($owner:String!,$name:String!,$expression:String!){ repository(owner:$owner,name:$name){ object(expression:$expression){ ... on Commit { statusCheckRollup { contexts(first:100){ nodes { ... on CheckRun { name conclusion status } ... on StatusContext { context state } } } } } } } }'
+          if ! raw="$(gh api graphql -f query="$query" -f owner="$OWNER" -f name="$NAME" -f expression="$HEAD_SHA" 2>/dev/null)"; then
+            add_problem "cannot read main CI status for $REPO@$HEAD_SHA"
+          else
+            ctxs="$(jq -c '[.data.repository.object.statusCheckRollup.contexts.nodes[]? | select((((.name // .context // "") | test("release[- ]sync|^guard$"; "i")) | not))]' <<<"$raw")"
+            count="$(jq 'length' <<<"$ctxs")"
+            if [ "$count" -eq 0 ]; then
+              add_problem "main CI has no checks on $HEAD_SHA"
+            fi
+            failed="$(jq -r '.[] | . as $c | select(((["FAILURE","CANCELLED","TIMED_OUT","ACTION_REQUIRED","STARTUP_FAILURE","STALE"] | index($c.conclusion // "")) != null) or ((["FAILURE","ERROR"] | index($c.state // "")) != null)) | "\($c.name // $c.context)=\($c.conclusion // $c.state)"' <<<"$ctxs")"
+            if [ -n "$failed" ]; then
+              while IFS= read -r line; do
+                [ -n "$line" ] && add_problem "main CI is red on $HEAD_SHA: $line"
+              done <<< "$failed"
+            fi
+          fi
+
+          if [ "${#problems[@]}" -gt 0 ]; then
+            for p in "${problems[@]}"; do echo "::error::release-sync: $p" >&2; done
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "## Release sync guard: FAIL — $REPO"
+                echo ""
+                for p in "${problems[@]}"; do echo "- $p"; done
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 1
+          fi
+          SUMMARY="repo=$REPO mode=iso newest_main=$HEAD_SHA release=$TAG_NAME built_commit=${BUILT:-none} assets=$(jq 'length' <<<"$ASSETS") os_kit_pin=$PIN newest_kit_tag=$NEWEST_KIT_TAG"
+          echo "release-sync ok: $SUMMARY"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## Release sync guard: PASS — $REPO"
+              echo ""
+              echo "\`$SUMMARY\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
