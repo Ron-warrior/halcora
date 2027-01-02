@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kit-check:
-    uses: Ron-warrior/os-kit/.github/workflows/kit-check.yml@v0.1.0
+    uses: Ron-warrior/os-kit/.github/workflows/kit-check.yml@v0.2.0
     with:
-      kit_commit: 75cdf05edb06a0fb4a38471c016656ac819c59f3
+      kit_ref: v0.2.0
       adopter_repo: Ron-warrior/halcora

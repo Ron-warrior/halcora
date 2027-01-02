@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Run a tool from the shared os-kit repository at a pinned commit.
+# Run a tool from the shared os-kit repository at the pinned tag.
 #
 #   scripts/os-kit.sh iso-check.py halcora-full.iso --require-boot
 #   scripts/os-kit.sh release-sums.sh write out
 #   scripts/os-kit.sh release-check.sh out --require-boot
 #
-# The kit is cached under ~/.cache/os-kit/<commit> (override with OS_KIT_CACHE).
+# The kit is cached under ~/.cache/os-kit/<tag> (override with OS_KIT_CACHE).
 # For local testing set OS_KIT_DIR to a checkout of os-kit, or place one at
-# .os-kit/ in the repository root; the pinned commit is not checked there.
+# .os-kit/ in the repository root; the pinned tag is not checked there.
 set -euo pipefail
 
 OS_KIT_REPO="https://github.com/Ron-warrior/os-kit"
-OS_KIT_REV="75cdf05edb06a0fb4a38471c016656ac819c59f3"
+OS_KIT_REV="v0.2.0"
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
