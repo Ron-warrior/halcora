@@ -133,9 +133,11 @@ jobs:
           done < <(jq -r '.[] | select((.name // "") | endswith(".iso")) | [.name, (.digest // "")] | @tsv' <<<"$ASSETS")
 
           if [ -n "$SUMS_ID" ]; then
-            if ! SUMS="$(gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$SUMS_ID" 2>/dev/null)"; then
+            tmp_dir="$(mktemp -d)"
+            if ! gh release download "$TAG_NAME" --repo "$REPO" --pattern SHA256SUMS --output "$tmp_dir/SHA256SUMS" >/dev/null 2>&1; then
               add_problem "cannot download SHA256SUMS asset from release $TAG_NAME"
             else
+              SUMS="$(cat "$tmp_dir/SHA256SUMS")"
               found=0
               while IFS= read -r line; do
                 [ -n "$line" ] || continue
@@ -155,6 +157,7 @@ jobs:
                 add_problem "SHA256SUMS asset has no checksum lines"
               fi
             fi
+            rm -rf "$tmp_dir"
           fi
 
           query='query($owner:String!,$name:String!,$expression:String!){ repository(owner:$owner,name:$name){ object(expression:$expression){ ... on Commit { statusCheckRollup { contexts(first:100){ nodes { ... on CheckRun { name conclusion status } ... on StatusContext { context state } } } } } } } }'
