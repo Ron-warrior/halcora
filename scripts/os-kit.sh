@@ -11,7 +11,7 @@
 set -euo pipefail
 
 OS_KIT_REPO="https://github.com/Ron-warrior/os-kit"
-OS_KIT_REV="v0.2.0"
+OS_KIT_REV="v0.3.0"
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
